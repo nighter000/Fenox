@@ -919,6 +919,16 @@ fun StorageCrumbIcon(modifier: Modifier = Modifier) = Canvas(modifier.size(22.dp
 }
 
 /** Tiny pie icon inside the "N% used" chip. */
+/** Circular clock icon used in the New files breadcrumb bar. */
+@Composable
+fun ClockCrumbIcon(modifier: Modifier = Modifier, tint: Color = Color(0xFF7B8C9C)) = Canvas(modifier.size(22.dp)) {
+  frame24 {
+    drawCircle(color = tint, radius = 9.2f, center = Offset(12f, 12f), style = Stroke(width = 1.9f))
+    drawLine(color = tint, start = Offset(12f, 12f), end = Offset(12f, 7.2f), strokeWidth = 1.9f, cap = StrokeCap.Round)
+    drawLine(color = tint, start = Offset(12f, 12f), end = Offset(16.2f, 14.4f), strokeWidth = 1.9f, cap = StrokeCap.Round)
+  }
+}
+
 @Composable
 fun UsagePieGlyph(modifier: Modifier = Modifier) = Canvas(modifier.size(16.dp)) {
   frame24 {

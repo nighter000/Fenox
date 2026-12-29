@@ -50,6 +50,10 @@ class SettingsStore private constructor(context: Context) {
   /** Folder paths bookmarked by the user, newest first. */
   val bookmarks: StateFlow<List<String>> = _bookmarks.asStateFlow()
 
+  private val _newFilesClearedAtMs = MutableStateFlow(readNewFilesClearedAtMs())
+  /** Epoch millis when the user last cleared the New Files list (0 = never). */
+  val newFilesClearedAtMs: StateFlow<Long> = _newFilesClearedAtMs.asStateFlow()
+
   fun setThemeMode(mode: ThemeMode) {
     if (_themeMode.value == mode) return
     prefs.edit().putString(KEY_THEME, mode.name).apply()
@@ -93,6 +97,12 @@ class SettingsStore private constructor(context: Context) {
     _bookmarks.value = updated
   }
 
+  /** Marks the current moment so only files newer than now appear in New Files. */
+  fun clearNewFiles(nowMs: Long = System.currentTimeMillis()) {
+    prefs.edit().putLong(KEY_NEW_FILES_CLEARED_AT, nowMs).apply()
+    _newFilesClearedAtMs.value = nowMs
+  }
+
   private fun readThemeMode(): ThemeMode {
     val stored = prefs.getString(KEY_THEME, null)
     return ThemeMode.entries.firstOrNull { it.name == stored } ?: ThemeMode.Light
@@ -110,6 +120,9 @@ class SettingsStore private constructor(context: Context) {
 
   private fun readGridColumns(): Int =
     prefs.getInt(KEY_GRID_COLUMNS, DEFAULT_GRID_COLUMNS).coerceIn(MIN_GRID_COLUMNS, MAX_GRID_COLUMNS)
+
+  private fun readNewFilesClearedAtMs(): Long =
+    prefs.getLong(KEY_NEW_FILES_CLEARED_AT, 0L).coerceAtLeast(0L)
 
   private fun readBookmarks(): List<String> {
     val raw = prefs.getString(KEY_BOOKMARKS, null) ?: return emptyList()
@@ -137,6 +150,7 @@ class SettingsStore private constructor(context: Context) {
     private const val KEY_LANGUAGE = "app_language"
     private const val KEY_GRID_COLUMNS = "media_grid_columns"
     private const val KEY_BOOKMARKS = "bookmarks"
+    private const val KEY_NEW_FILES_CLEARED_AT = "new_files_cleared_at_ms"
 
     const val MIN_GRID_COLUMNS = 2
     const val MAX_GRID_COLUMNS = 4

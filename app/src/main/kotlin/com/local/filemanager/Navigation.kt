@@ -40,6 +40,8 @@ import com.local.filemanager.ui.home.HomeScreen
 import com.local.filemanager.ui.home.HomeViewModel
 import com.local.filemanager.ui.media.MediaScreen
 import com.local.filemanager.ui.media.MediaViewModel
+import com.local.filemanager.ui.newfiles.NewFilesScreen
+import com.local.filemanager.ui.newfiles.NewFilesViewModel
 import com.local.filemanager.ui.player.AudioPlayerScreen
 import com.local.filemanager.ui.player.MiniPlayerBar
 import com.local.filemanager.ui.player.VideoPlayerScreen
@@ -102,6 +104,7 @@ fun MainNavigation(settingsStore: SettingsStore) {
                 onOpenFolder = { path -> backStack.add(Browser(path)) },
                 onOpenAnalysis = { backStack.add(Analysis) },
                 onOpenMedia = { kind -> backStack.add(Media(kind.name)) },
+                onOpenNewFiles = { backStack.add(NewFiles) },
                 onOpenSettings = { backStack.add(Settings) },
                 viewModel = vm,
                 bookmarks = bookmarks,
@@ -147,6 +150,18 @@ fun MainNavigation(settingsStore: SettingsStore) {
                 onPlayAudio = { tracks, index -> playAudio(tracks, index) },
                 gridColumns = gridColumns,
                 onGridColumnsChange = settingsStore::setMediaGridColumns,
+              )
+            }
+            entry<NewFiles> {
+              val vm: NewFilesViewModel = viewModel {
+                NewFilesViewModel(FileRepository(appContext), settingsStore)
+              }
+              NewFilesScreen(
+                viewModel = vm,
+                onBack = { goBack() },
+                onNavigateHome = { goHome() },
+                onPlayVideo = { uri, title -> backStack.add(VideoPlayer(uri, title)) },
+                onPlayAudio = { tracks, index -> playAudio(tracks, index) },
               )
             }
             entry<Settings> {

@@ -171,6 +171,12 @@
     <string name="media_grid_section">Grid</string>
     <string name="media_grid_columns">%1$d columns</string>
 
+    <!-- New files -->
+    <string name="new_files_title">New files</string>
+    <string name="new_files_clear">CLEAR</string>
+    <string name="new_files_cleared">New files list cleared</string>
+    <string name="new_files_empty">No new files</string>
+
     <!-- Settings -->
     <string name="settings">Settings</string>
     <string name="settings_appearance">Appearance</string>

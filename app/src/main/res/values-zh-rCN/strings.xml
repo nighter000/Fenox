@@ -165,6 +165,12 @@
     <string name="media_grid_section">网格</string>
     <string name="media_grid_columns">%1$d 列</string>
 
+    <!-- New files -->
+    <string name="new_files_title">新的文件</string>
+    <string name="new_files_clear">清除</string>
+    <string name="new_files_cleared">已清空新文件列表</string>
+    <string name="new_files_empty">没有新的文件</string>
+
     <!-- Settings -->
     <string name="settings">设置</string>
     <string name="settings_appearance">外观</string>

@@ -183,6 +183,12 @@
     <string name="media_grid_section">Сетка</string>
     <string name="media_grid_columns">Столбцов: %1$d</string>
 
+    <!-- New files -->
+    <string name="new_files_title">Новые файлы</string>
+    <string name="new_files_clear">ОЧИСТИТЬ</string>
+    <string name="new_files_cleared">Список новых файлов очищен</string>
+    <string name="new_files_empty">Нет новых файлов</string>
+
     <!-- Settings -->
     <string name="settings">Настройки</string>
     <string name="settings_appearance">Оформление</string>

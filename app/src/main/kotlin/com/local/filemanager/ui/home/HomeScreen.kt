@@ -134,6 +134,7 @@ fun HomeScreen(
   onOpenFolder: (String?) -> Unit,
   onOpenAnalysis: () -> Unit,
   onOpenMedia: (MediaKind) -> Unit,
+  onOpenNewFiles: () -> Unit = {},
   onOpenSettings: () -> Unit,
   viewModel: HomeViewModel,
   bookmarks: List<String> = emptyList(),
@@ -200,6 +201,7 @@ fun HomeScreen(
         HomeCategory.Images -> if (hasAccess) onOpenMedia(MediaKind.Image) else requestAccess()
         HomeCategory.Audio -> if (hasAccess) onOpenMedia(MediaKind.Audio) else requestAccess()
         HomeCategory.Video -> if (hasAccess) onOpenMedia(MediaKind.Video) else requestAccess()
+        HomeCategory.NewFiles -> if (hasAccess) onOpenNewFiles() else requestAccess()
         else -> scope.launch {
           val label = context.getString(labelRes(category))
           snackbarHostState.showSnackbar(context.getString(R.string.coming_soon, label))

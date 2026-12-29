@@ -12,6 +12,9 @@ import kotlinx.serialization.Serializable
 /** Media category grid. [kind] is a [com.local.filemanager.data.MediaKind] name: Image / Audio / Video. */
 @Serializable data class Media(val kind: String) : NavKey
 
+/** Recently added/modified files grouped by date, with a Clear button. */
+@Serializable data object NewFiles : NavKey
+
 /** Settings: appearance (manual light/dark theme), transitions, language entry and about. */
 @Serializable data object Settings : NavKey
 

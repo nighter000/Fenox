@@ -1,6 +1,7 @@
 package com.local.filemanager.data
 
 import android.Manifest
+import android.content.ContentUris
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -41,6 +42,16 @@ data class FileEntry(
   val sizeBytes: Long,
   val lastModified: Long,
   val itemCount: Int = 0,
+)
+
+data class RecentFileEntry(
+  val id: Long,
+  val contentUri: String,
+  val name: String,
+  val path: String?,
+  val sizeBytes: Long,
+  val dateModifiedMs: Long,
+  val mimeType: String?,
 )
 
 /** Formats a byte count compactly: "0 B", "2.6 MB", "32 GB". */
@@ -92,7 +103,11 @@ class FileRepository(private val context: Context) {
 
   fun loadHomeStats(): HomeStats {
     val storage = storageInfo()
-    val weekAgoSeconds = (System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000) / 1000
+    val recent = loadNewFiles()
+    val newFiles = CategoryStats(
+      sizeBytes = recent.sumOf { it.sizeBytes },
+      count = recent.size,
+    )
     return HomeStats(
       storage = storage,
       images = mediaStats(MediaStore.Images.Media.EXTERNAL_CONTENT_URI),
@@ -101,7 +116,7 @@ class FileRepository(private val context: Context) {
       documents = dirStats(File(root, Environment.DIRECTORY_DOCUMENTS)),
       downloads = dirStats(File(root, Environment.DIRECTORY_DOWNLOADS)),
       apps = appStats(),
-      newFiles = newFilesStats(weekAgoSeconds),
+      newFiles = newFiles,
     )
   }
 
@@ -165,28 +180,74 @@ class FileRepository(private val context: Context) {
     return CategoryStats(size, count)
   }
 
-  private fun newFilesStats(sinceSeconds: Long): CategoryStats {
-    var size = 0L
-    var count = 0
+  /**
+   * Lists recently added/modified files (within the last 7 days and newer than
+   * [SettingsStore.newFilesClearedAtMs]), newest first. Hidden files and folders are skipped.
+   */
+  fun loadNewFiles(): List<RecentFileEntry> {
+    val nowMs = System.currentTimeMillis()
+    val weekAgoSec = (nowMs - 7L * 24 * 60 * 60 * 1000L) / 1000L
+    val clearedAtMs = SettingsStore.get(context).newFilesClearedAtMs.value
+    val clearedAtSec = clearedAtMs / 1000L
+    val useStrictCleared = clearedAtMs > 0L && clearedAtSec >= weekAgoSec
+    val selection = if (useStrictCleared) {
+      "${MediaStore.MediaColumns.DATE_MODIFIED} > ?"
+    } else {
+      "${MediaStore.MediaColumns.DATE_MODIFIED} >= ?"
+    }
+    val arg = if (useStrictCleared) clearedAtSec.toString() else weekAgoSec.toString()
+    val result = ArrayList<RecentFileEntry>()
     try {
       val collection = MediaStore.Files.getContentUri("external")
-      val projection = arrayOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED)
-      val selection = "${MediaStore.MediaColumns.DATE_MODIFIED} >= ?"
+      val projection = arrayOf(
+        MediaStore.MediaColumns._ID,
+        MediaStore.MediaColumns.DISPLAY_NAME,
+        MediaStore.MediaColumns.DATA,
+        MediaStore.MediaColumns.SIZE,
+        MediaStore.MediaColumns.DATE_MODIFIED,
+        MediaStore.MediaColumns.MIME_TYPE,
+      )
+      val sortOrder = "${MediaStore.MediaColumns.DATE_MODIFIED} DESC"
       context.contentResolver
-        .query(collection, projection, selection, arrayOf(sinceSeconds.toString()), null)
+        .query(collection, projection, selection, arrayOf(arg), sortOrder)
         ?.use { cursor ->
-          val sizeIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+          val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+          val nameCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+          val dataCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA)
+          val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+          val dateCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+          val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
           while (cursor.moveToNext()) {
-            if (!cursor.isNull(sizeIndex)) {
-              size += cursor.getLong(sizeIndex)
-              count++
-            }
+            val id = cursor.getLong(idCol)
+            val path = if (cursor.isNull(dataCol)) null else cursor.getString(dataCol)
+            val file = path?.let(::File)
+            if (file != null && (!file.exists() || file.isDirectory)) continue
+            val name = (if (cursor.isNull(nameCol)) null else cursor.getString(nameCol))
+              ?.takeIf { it.isNotBlank() }
+              ?: file?.name?.takeIf { it.isNotBlank() }
+              ?: continue
+            if (name.startsWith(".")) continue
+            val mimeType = if (cursor.isNull(mimeCol)) null else cursor.getString(mimeCol)
+            if (file == null && mimeType == null) continue
+            val rawSize = if (cursor.isNull(sizeCol)) 0L else cursor.getLong(sizeCol)
+            val sizeBytes = if (rawSize > 0L) rawSize else (file?.length() ?: 0L)
+            val dateSec = if (cursor.isNull(dateCol)) 0L else cursor.getLong(dateCol)
+            val dateMs = if (dateSec > 0L) dateSec * 1000L else (file?.lastModified() ?: 0L)
+            result += RecentFileEntry(
+              id = id,
+              contentUri = ContentUris.withAppendedId(collection, id).toString(),
+              name = name,
+              path = path,
+              sizeBytes = sizeBytes.coerceAtLeast(0L),
+              dateModifiedMs = dateMs,
+              mimeType = mimeType,
+            )
           }
         }
     } catch (_: Exception) {
-      // Ignore and report zero.
+      // Ignore and return what we have.
     }
-    return CategoryStats(size, count)
+    return result
   }
 
   private fun dirStats(dir: File): CategoryStats {

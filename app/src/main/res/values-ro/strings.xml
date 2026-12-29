@@ -177,6 +177,12 @@
     <string name="media_grid_section">Grilă</string>
     <string name="media_grid_columns">%1$d coloane</string>
 
+    <!-- New files -->
+    <string name="new_files_title">Fișiere noi</string>
+    <string name="new_files_clear">GOLEȘTE</string>
+    <string name="new_files_cleared">Lista de fișiere noi a fost golită</string>
+    <string name="new_files_empty">Niciun fișier nou</string>
+
     <!-- Settings -->
     <string name="settings">Setări</string>
     <string name="settings_appearance">Aspect</string>
