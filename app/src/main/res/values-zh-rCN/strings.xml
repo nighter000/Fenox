@@ -182,6 +182,11 @@
     <string name="settings_theme_light_desc">明亮背景，深色文字</string>
     <string name="settings_theme_dark_desc">适合暗光环境的深色配色</string>
     <string name="settings_theme_note">主题只会在你于此选择时切换，不会自动跟随系统。</string>
+    <string name="settings_icons">图标</string>
+    <string name="settings_icons_default">默认</string>
+    <string name="settings_icons_default_desc">经典彩色 Fenox 图标</string>
+    <string name="settings_icons_material_you">Material You</string>
+    <string name="settings_icons_material_you_desc">动态圆角 Material Symbols 图标</string>
     <string name="settings_transitions">过渡动画</string>
     <string name="settings_transition_fade">淡入淡出</string>
     <string name="settings_transition_instant">即时</string>

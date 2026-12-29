@@ -173,12 +173,15 @@ fun MainNavigation(settingsStore: SettingsStore) {
               val themeMode by settingsStore.themeMode.collectAsStateWithLifecycle()
               val settingsTransition by settingsStore.transitionMode.collectAsStateWithLifecycle()
               val appLanguage by settingsStore.appLanguage.collectAsStateWithLifecycle()
+              val iconStyle by settingsStore.iconStyle.collectAsStateWithLifecycle()
               SettingsScreen(
                 themeMode = themeMode,
                 transitionMode = settingsTransition,
                 appLanguage = appLanguage,
+                iconStyle = iconStyle,
                 onSelectTheme = settingsStore::setThemeMode,
                 onSelectTransition = settingsStore::setTransitionMode,
+                onSelectIconStyle = settingsStore::setIconStyle,
                 onOpenLanguages = { backStack.add(LanguageSettings) },
                 onBack = { goBack() },
               )

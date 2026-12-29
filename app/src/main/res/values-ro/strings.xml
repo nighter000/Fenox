@@ -194,6 +194,11 @@
     <string name="settings_theme_light_desc">Fundal deschis cu text închis</string>
     <string name="settings_theme_dark_desc">Culori întunecate, potrivite pentru lumină slabă</string>
     <string name="settings_theme_note">Tema se schimbă doar când o alegi aici. Nu comută niciodată automat.</string>
+    <string name="settings_icons">Pictograme</string>
+    <string name="settings_icons_default">Implicite</string>
+    <string name="settings_icons_default_desc">Pictogramele clasice colorate Fenox</string>
+    <string name="settings_icons_material_you">Material You</string>
+    <string name="settings_icons_material_you_desc">Pictograme rotunjite Material Symbols</string>
     <string name="settings_transitions">Tranziții</string>
     <string name="settings_transition_fade">Estompată</string>
     <string name="settings_transition_instant">Instant</string>

@@ -188,6 +188,11 @@
     <string name="settings_theme_light_desc">Bright background with dark text</string>
     <string name="settings_theme_dark_desc">Low-light friendly dark colors</string>
     <string name="settings_theme_note">The theme changes only when you pick it here. It never switches automatically.</string>
+    <string name="settings_icons">Icons</string>
+    <string name="settings_icons_default">Default</string>
+    <string name="settings_icons_default_desc">Classic colorful Fenox icons</string>
+    <string name="settings_icons_material_you">Material You</string>
+    <string name="settings_icons_material_you_desc">Dynamic rounded Material Symbols icons</string>
     <string name="settings_transitions">Transitions</string>
     <string name="settings_transition_fade">Faded</string>
     <string name="settings_transition_instant">Instant</string>

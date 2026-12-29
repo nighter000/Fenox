@@ -11,6 +11,9 @@ enum class ThemeMode { Light, Dark }
 /** Screen transition style. [Instant] skips animations to save CPU on slower devices. */
 enum class TransitionMode { Fade, Instant }
 
+/** Home icon pack chosen in Settings: classic Fenox icons or Material You rounded symbols. */
+enum class IconStyle { Default, MaterialYou }
+
 /** Display layout for media categories (Images / Audio / Videos). */
 enum class MediaViewMode { Grid, List }
 
@@ -53,6 +56,10 @@ class SettingsStore private constructor(context: Context) {
   /** Preferred Grid/List view mode per media category. Audio defaults to List. */
   val mediaViewModes: StateFlow<Map<MediaKind, MediaViewMode>> = _mediaViewModes.asStateFlow()
 
+  private val _iconStyle = MutableStateFlow(readIconStyle())
+  /** Icon pack displayed on Home category tiles. */
+  val iconStyle: StateFlow<IconStyle> = _iconStyle.asStateFlow()
+
   private val _bookmarks = MutableStateFlow(readBookmarks())
   /** Folder paths bookmarked by the user, newest first. */
   val bookmarks: StateFlow<List<String>> = _bookmarks.asStateFlow()
@@ -94,6 +101,12 @@ class SettingsStore private constructor(context: Context) {
     if (current[kind] == mode) return
     prefs.edit().putString(viewModeKey(kind), mode.name).apply()
     _mediaViewModes.value = current + (kind to mode)
+  }
+
+  fun setIconStyle(style: IconStyle) {
+    if (_iconStyle.value == style) return
+    prefs.edit().putString(KEY_ICON_STYLE, style.name).apply()
+    _iconStyle.value = style
   }
 
   /** Adds [path] to the bookmarks; returns false when it was already bookmarked. */
@@ -149,6 +162,11 @@ class SettingsStore private constructor(context: Context) {
   private fun defaultViewMode(kind: MediaKind): MediaViewMode =
     if (kind == MediaKind.Audio) MediaViewMode.List else MediaViewMode.Grid
 
+  private fun readIconStyle(): IconStyle {
+    val stored = prefs.getString(KEY_ICON_STYLE, null)
+    return IconStyle.entries.firstOrNull { it.name == stored } ?: IconStyle.Default
+  }
+
   private fun readNewFilesClearedAtMs(): Long =
     prefs.getLong(KEY_NEW_FILES_CLEARED_AT, 0L).coerceAtLeast(0L)
 
@@ -178,6 +196,7 @@ class SettingsStore private constructor(context: Context) {
     private const val KEY_LANGUAGE = "app_language"
     private const val KEY_GRID_COLUMNS = "media_grid_columns"
     private const val KEY_MEDIA_VIEW_MODE_PREFIX = "media_view_mode_"
+    private const val KEY_ICON_STYLE = "icon_style"
     private const val KEY_BOOKMARKS = "bookmarks"
     private const val KEY_NEW_FILES_CLEARED_AT = "new_files_cleared_at_ms"
 

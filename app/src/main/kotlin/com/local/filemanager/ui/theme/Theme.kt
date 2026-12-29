@@ -5,7 +5,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.local.filemanager.data.IconStyle
+
+val LocalIconStyle = staticCompositionLocalOf { IconStyle.Default }
 
 private val LightColorScheme = lightColorScheme(
   primary = primaryLight,
@@ -59,9 +63,13 @@ private val DarkColorScheme = darkColorScheme(
 @Composable
 fun FileManagerTheme(
   darkTheme: Boolean = false,
+  iconStyle: IconStyle = IconStyle.Default,
   content: @Composable () -> Unit,
 ) {
-  CompositionLocalProvider(LocalFmPalette provides if (darkTheme) DarkPalette else LightPalette) {
+  CompositionLocalProvider(
+    LocalFmPalette provides if (darkTheme) DarkPalette else LightPalette,
+    LocalIconStyle provides iconStyle,
+  ) {
     MaterialTheme(
       colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
       typography = Typography,

@@ -3,6 +3,7 @@ package com.local.filemanager.ui.settings
 import android.content.pm.PackageManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -30,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -38,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,10 +49,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.filemanager.R
 import com.local.filemanager.data.AppLanguage
+import com.local.filemanager.data.IconStyle
 import com.local.filemanager.data.ThemeMode
 import com.local.filemanager.data.TransitionMode
 import com.local.filemanager.ui.icons.BackArrowGlyph
 import com.local.filemanager.ui.icons.ChevronRightGlyph
+import com.local.filemanager.ui.icons.StorageIcon
 import com.local.filemanager.ui.theme.FileManagerTheme
 import com.local.filemanager.ui.theme.FmAppBar
 import com.local.filemanager.ui.theme.FmAppBarContent
@@ -66,8 +72,10 @@ fun SettingsScreen(
   themeMode: ThemeMode,
   transitionMode: TransitionMode,
   appLanguage: AppLanguage,
+  iconStyle: IconStyle,
   onSelectTheme: (ThemeMode) -> Unit,
   onSelectTransition: (TransitionMode) -> Unit,
+  onSelectIconStyle: (IconStyle) -> Unit,
   onOpenLanguages: () -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
@@ -76,16 +84,18 @@ fun SettingsScreen(
   val versionName = remember {
     runCatching {
       context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }.getOrNull() ?: "1.5"
+    }.getOrNull() ?: "1.6"
   }
 
   SettingsContent(
     themeMode = themeMode,
     transitionMode = transitionMode,
     appLanguage = appLanguage,
+    iconStyle = iconStyle,
     versionName = versionName,
     onSelectTheme = onSelectTheme,
     onSelectTransition = onSelectTransition,
+    onSelectIconStyle = onSelectIconStyle,
     onOpenLanguages = onOpenLanguages,
     onBack = onBack,
     modifier = modifier,
@@ -98,9 +108,11 @@ internal fun SettingsContent(
   themeMode: ThemeMode,
   transitionMode: TransitionMode,
   appLanguage: AppLanguage,
+  iconStyle: IconStyle,
   versionName: String,
   onSelectTheme: (ThemeMode) -> Unit,
   onSelectTransition: (TransitionMode) -> Unit,
+  onSelectIconStyle: (IconStyle) -> Unit,
   onOpenLanguages: () -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
@@ -168,6 +180,33 @@ internal fun SettingsContent(
         color = FmTextSecondary,
         modifier = Modifier.padding(horizontal = 4.dp),
       )
+
+      Spacer(Modifier.height(6.dp))
+
+      SectionLabel(stringResource(R.string.settings_icons))
+      Surface(
+        shape = RoundedCornerShape(3.dp),
+        color = FmCardBg,
+        border = BorderStroke(1.dp, FmTileBorder),
+      ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          IconStyleRow(
+            style = IconStyle.Default,
+            selected = iconStyle == IconStyle.Default,
+            title = stringResource(R.string.settings_icons_default),
+            subtitle = stringResource(R.string.settings_icons_default_desc),
+            onClick = { onSelectIconStyle(IconStyle.Default) },
+          )
+          HorizontalDivider(color = FmDivider, modifier = Modifier.padding(start = 66.dp))
+          IconStyleRow(
+            style = IconStyle.MaterialYou,
+            selected = iconStyle == IconStyle.MaterialYou,
+            title = stringResource(R.string.settings_icons_material_you),
+            subtitle = stringResource(R.string.settings_icons_material_you_desc),
+            onClick = { onSelectIconStyle(IconStyle.MaterialYou) },
+          )
+        }
+      }
 
       Spacer(Modifier.height(6.dp))
 
@@ -294,6 +333,62 @@ internal fun SectionLabel(text: String) {
     color = FmTextSecondary,
     modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp),
   )
+}
+
+@Composable
+private fun IconStyleRow(
+  style: IconStyle,
+  selected: Boolean,
+  title: String,
+  subtitle: String,
+  onClick: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .padding(horizontal = 14.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    if (style == IconStyle.Default) {
+      Box(modifier = Modifier.size(34.dp, 38.dp), contentAlignment = Alignment.Center) {
+        StorageIcon(modifier = Modifier.size(32.dp))
+      }
+    } else {
+      Box(
+        modifier = Modifier
+          .size(34.dp, 38.dp)
+          .clip(RoundedCornerShape(10.dp))
+          .background(FmTeal.copy(alpha = 0.2f)),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.ic_my_storage),
+          contentDescription = null,
+          tint = FmTeal,
+          modifier = Modifier.size(20.dp),
+        )
+      }
+    }
+    Spacer(Modifier.width(12.dp))
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = title,
+        fontSize = 16.sp,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        color = FmTextPrimary,
+      )
+      Spacer(Modifier.height(1.dp))
+      Text(
+        text = subtitle,
+        fontSize = 12.5.sp,
+        lineHeight = 16.sp,
+        color = FmTextSecondary,
+      )
+    }
+    Spacer(Modifier.width(10.dp))
+    RadioMark(selected = selected)
+  }
 }
 
 @Composable
@@ -554,9 +649,11 @@ fun SettingsScreenPreview() {
       themeMode = ThemeMode.Light,
       transitionMode = TransitionMode.Fade,
       appLanguage = AppLanguage.System,
-      versionName = "1.5",
+      iconStyle = IconStyle.Default,
+      versionName = "1.6",
       onSelectTheme = {},
       onSelectTransition = {},
+      onSelectIconStyle = {},
       onOpenLanguages = {},
       onBack = {},
     )
@@ -571,9 +668,11 @@ fun SettingsScreenDarkPreview() {
       themeMode = ThemeMode.Dark,
       transitionMode = TransitionMode.Instant,
       appLanguage = AppLanguage.Romanian,
-      versionName = "1.5",
+      iconStyle = IconStyle.MaterialYou,
+      versionName = "1.6",
       onSelectTheme = {},
       onSelectTransition = {},
+      onSelectIconStyle = {},
       onOpenLanguages = {},
       onBack = {},
     )

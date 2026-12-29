@@ -200,6 +200,11 @@
     <string name="settings_theme_light_desc">Светлый фон и тёмный текст</string>
     <string name="settings_theme_dark_desc">Тёмные цвета для слабого освещения</string>
     <string name="settings_theme_note">Тема меняется только при выборе здесь. Она никогда не переключается автоматически.</string>
+    <string name="settings_icons">Значки</string>
+    <string name="settings_icons_default">По умолчанию</string>
+    <string name="settings_icons_default_desc">Классические цветные значки Fenox</string>
+    <string name="settings_icons_material_you">Material You</string>
+    <string name="settings_icons_material_you_desc">Динамические округлые значки Material Symbols</string>
     <string name="settings_transitions">Переходы</string>
     <string name="settings_transition_fade">Плавные</string>
     <string name="settings_transition_instant">Мгновенные</string>

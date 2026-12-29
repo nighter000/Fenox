@@ -10,7 +10,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,7 +34,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -50,8 +55,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.filemanager.R
 import com.local.filemanager.data.CategoryStats
 import com.local.filemanager.data.HomeStats
+import com.local.filemanager.data.IconStyle
 import com.local.filemanager.data.MediaKind
 import com.local.filemanager.data.StorageInfo
 import com.local.filemanager.data.formatSize
@@ -91,6 +99,9 @@ import com.local.filemanager.ui.theme.FmScreenBg
 import com.local.filemanager.ui.theme.FmTextPrimary
 import com.local.filemanager.ui.theme.FmTextSecondary
 import com.local.filemanager.ui.theme.FmTileBorder
+import com.local.filemanager.ui.theme.LocalFmPalette
+import com.local.filemanager.ui.theme.LocalIconStyle
+import com.local.filemanager.ui.theme.FmTeal
 import com.local.filemanager.ui.theme.FmWarnBody
 import com.local.filemanager.ui.theme.FmWarnCardBg
 import com.local.filemanager.ui.theme.FmWarnCardBorder
@@ -357,7 +368,25 @@ private fun BookmarkCard(
       modifier = Modifier.padding(start = 8.dp, end = 2.dp, top = 5.dp, bottom = 5.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      FolderRowIcon(modifier = Modifier.size(26.dp))
+      if (LocalIconStyle.current == IconStyle.MaterialYou) {
+        val colors = materialYouTileColors()
+        Box(
+          modifier = Modifier
+            .size(26.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.first),
+          contentAlignment = Alignment.Center,
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.ic_my_folder),
+            contentDescription = null,
+            tint = colors.second,
+            modifier = Modifier.size(16.dp),
+          )
+        }
+      } else {
+        FolderRowIcon(modifier = Modifier.size(26.dp))
+      }
       Spacer(Modifier.width(6.dp))
       Column(modifier = Modifier.widthIn(max = 190.dp)) {
         Text(
@@ -402,7 +431,52 @@ private fun sizeWithCount(stats: CategoryStats): String =
   stringResource(R.string.size_with_count, formatSize(stats.sizeBytes), stats.count)
 
 @Composable
+private fun materialYouTileColors(): Pair<Color, Color> {
+  val context = LocalContext.current
+  val isDark = LocalFmPalette.current.isDark
+  return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val scheme = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    scheme.secondaryContainer to scheme.onSecondaryContainer
+  } else {
+    FmTeal.copy(alpha = if (isDark) 0.24f else 0.16f) to FmTeal
+  }
+}
+
+@Composable
 private fun CategoryIcon(category: HomeCategory) {
+  if (LocalIconStyle.current == IconStyle.MaterialYou) {
+    val iconRes = when (category) {
+      HomeCategory.InternalStorage -> R.drawable.ic_my_storage
+      HomeCategory.Downloads -> R.drawable.ic_my_downloads
+      HomeCategory.StorageAnalysis -> R.drawable.ic_my_analysis
+      HomeCategory.Images -> R.drawable.ic_my_images
+      HomeCategory.Audio -> R.drawable.ic_my_audio
+      HomeCategory.Video -> R.drawable.ic_my_video
+      HomeCategory.Documents -> R.drawable.ic_my_documents
+      HomeCategory.Apps -> R.drawable.ic_my_apps
+      HomeCategory.NewFiles -> R.drawable.ic_my_new_files
+      HomeCategory.Cloud -> R.drawable.ic_my_cloud
+      HomeCategory.RemoteStorage -> R.drawable.ic_my_remote
+      HomeCategory.Network -> R.drawable.ic_my_network
+    }
+    val (containerColor, iconTint) = materialYouTileColors()
+    Box(
+      modifier = Modifier
+        .size(64.dp)
+        .padding(4.dp)
+        .clip(RoundedCornerShape(18.dp))
+        .background(containerColor),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        tint = iconTint,
+        modifier = Modifier.size(30.dp),
+      )
+    }
+    return
+  }
   when (category) {
     HomeCategory.InternalStorage -> StorageIcon()
     HomeCategory.Downloads -> DownloadIcon()
