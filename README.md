@@ -1,4 +1,9 @@
-# File Manager+ (personal Android app)
+# Fenox, a simple file manager.
+<img width="426" height="903" alt="FENOX 1" src="https://github.com/user-attachments/assets/5fa92ab7-babb-4475-a2ad-1de5c2a0859a" />
+<img width="431" height="890" alt="FOLDARE NOI" src="https://github.com/user-attachments/assets/ae888f41-7022-498f-8acf-149b0eeedda3" />
+<img width="428" height="901" alt="SETARI NOI" src="https://github.com/user-attachments/assets/980d27ba-af95-4620-af9d-9e3450f5e93c" />
+<img width="427" height="912" alt="MENIU NOU" src="https://github.com/user-attachments/assets/2448514f-2ee1-4f24-8f66-58a31677f43e" />
+
 
 A Jetpack Compose file manager for Android, modeled after File Manager+
 (`com.alphainventor.filemanager`) — home dashboard, folder browser with
