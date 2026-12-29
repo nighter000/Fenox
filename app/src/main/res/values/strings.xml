@@ -170,6 +170,9 @@
     <string name="media_open_failed">No app can open this file</string>
     <string name="media_grid_section">Grid</string>
     <string name="media_grid_columns">%1$d columns</string>
+    <string name="media_view_section">View</string>
+    <string name="media_view_grid">Grid</string>
+    <string name="media_view_list">List</string>
 
     <!-- New files -->
     <string name="new_files_title">New files</string>

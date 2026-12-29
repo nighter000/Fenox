@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
@@ -72,9 +74,12 @@ import com.local.filemanager.data.AnalysisCategory
 import com.local.filemanager.data.MediaBucket
 import com.local.filemanager.data.MediaItem
 import com.local.filemanager.data.MediaKind
+import com.local.filemanager.data.MediaViewMode
 import com.local.filemanager.data.SettingsStore
 import com.local.filemanager.data.ThumbnailLoader
+import com.local.filemanager.data.formatDate
 import com.local.filemanager.data.formatDuration
+import com.local.filemanager.data.formatSize
 import com.local.filemanager.playback.AudioTrack
 import com.local.filemanager.playback.toAudioTrack
 import com.local.filemanager.ui.browser.SortOption
@@ -113,6 +118,8 @@ fun MediaScreen(
   onPlayAudio: (tracks: List<AudioTrack>, startIndex: Int) -> Unit,
   gridColumns: Int,
   onGridColumnsChange: (Int) -> Unit,
+  viewMode: MediaViewMode,
+  onViewModeChange: (MediaViewMode) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -137,6 +144,8 @@ fun MediaScreen(
     onSortChange = { viewModel.setSort(it) },
     gridColumns = gridColumns,
     onGridColumnsChange = onGridColumnsChange,
+    viewMode = viewMode,
+    onViewModeChange = onViewModeChange,
     onOpenItem = { item ->
       when (state.kind) {
         MediaKind.Image -> openMedia(context, item, state.kind, snackbarHostState)
@@ -189,6 +198,8 @@ internal fun MediaContent(
   onOpenItem: (MediaItem) -> Unit,
   gridColumns: Int = SettingsStore.DEFAULT_GRID_COLUMNS,
   onGridColumnsChange: (Int) -> Unit = {},
+  viewMode: MediaViewMode = if (state.kind == MediaKind.Audio) MediaViewMode.List else MediaViewMode.Grid,
+  onViewModeChange: (MediaViewMode) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   var searchActive by rememberSaveable { mutableStateOf(false) }
@@ -290,7 +301,43 @@ internal fun MediaContent(
               Box {
                 IconButton(onClick = { moreExpanded = true }) { MoreGlyph() }
                 DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
-                  if (supportsGridSetting) {
+                  Text(
+                    text = stringResource(R.string.media_view_section),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                    color = FmTextSecondary,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                  )
+                  listOf(
+                    MediaViewMode.Grid to R.string.media_view_grid,
+                    MediaViewMode.List to R.string.media_view_list,
+                  ).forEach { (mode, labelRes) ->
+                    val selected = mode == viewMode
+                    DropdownMenuItem(
+                      text = {
+                        Text(
+                          text = stringResource(labelRes),
+                          fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                          color = if (selected) FmTeal else Color.Unspecified,
+                        )
+                      },
+                      trailingIcon = {
+                        if (selected) {
+                          CheckGlyph(modifier = Modifier.size(18.dp), tint = FmTeal)
+                        }
+                      },
+                      onClick = {
+                        onViewModeChange(mode)
+                        moreExpanded = false
+                      },
+                    )
+                  }
+                  HorizontalDivider(
+                    color = FmMediaDivider,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                  )
+                  if (supportsGridSetting && viewMode == MediaViewMode.Grid) {
                     Text(
                       text = stringResource(R.string.media_grid_section),
                       fontSize = 12.sp,
@@ -375,6 +422,17 @@ internal fun MediaContent(
                 stringResource(emptyRes(state.kind))
               }
             )
+          } else if (viewMode == MediaViewMode.List) {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+              listItems(state.buckets, key = { it.id }) { bucket ->
+                BucketListRow(
+                  bucket = bucket,
+                  kind = state.kind,
+                  onClick = { onOpenBucket(bucket.id) },
+                )
+                HorizontalDivider(color = FmMediaDivider)
+              }
+            }
           } else {
             LazyVerticalGrid(
               columns = GridCells.Fixed(columns),
@@ -403,6 +461,17 @@ internal fun MediaContent(
                 stringResource(R.string.media_empty_bucket)
               }
             )
+          } else if (viewMode == MediaViewMode.List) {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+              listItems(state.items, key = { it.id }) { item ->
+                MediaItemListRow(
+                  item = item,
+                  kind = state.kind,
+                  onClick = { onOpenItem(item) },
+                )
+                HorizontalDivider(color = FmMediaDivider)
+              }
+            }
           } else {
             LazyVerticalGrid(
               columns = GridCells.Fixed(columns),
@@ -477,6 +546,130 @@ private fun MediaBreadcrumbBar(
     }
   }
   HorizontalDivider(color = FmMediaDivider, thickness = 1.dp)
+}
+
+@Composable
+private fun BucketListRow(bucket: MediaBucket, kind: MediaKind, onClick: () -> Unit) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .height(64.dp)
+      .clickable(onClick = onClick),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(modifier = Modifier.size(64.dp)) {
+      MediaThumbnail(
+        item = bucket.cover,
+        kind = kind,
+        seed = bucket.id,
+        sizePx = 192,
+        modifier = Modifier.fillMaxSize(),
+      )
+      MediaBadgeGlyph(
+        badge = badgeFor(kind, bucket.name),
+        modifier = Modifier
+          .align(Alignment.BottomEnd)
+          .padding(4.dp)
+          .size(20.dp),
+      )
+    }
+    Spacer(Modifier.width(14.dp))
+    Text(
+      text = bucket.name,
+      color = FmMediaLabel,
+      fontSize = 16.sp,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f),
+    )
+    Spacer(Modifier.width(8.dp))
+    Text(
+      text = "(${bucket.count})",
+      color = FmMediaSubLabel,
+      fontSize = 15.sp,
+      maxLines = 1,
+      modifier = Modifier.padding(end = 14.dp),
+    )
+  }
+}
+
+@Composable
+private fun MediaItemListRow(item: MediaItem, kind: MediaKind, onClick: () -> Unit) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .padding(horizontal = 10.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(
+      modifier = Modifier
+        .size(56.dp)
+        .clip(RoundedCornerShape(2.dp)),
+    ) {
+      MediaThumbnail(
+        item = item,
+        kind = kind,
+        seed = item.bucketId,
+        sizePx = 168,
+        modifier = Modifier.fillMaxSize(),
+      )
+      if ((kind == MediaKind.Video || kind == MediaKind.Audio) && item.durationMs > 0L) {
+        Box(
+          modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .padding(3.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(Color(0xB3000000))
+            .padding(horizontal = 3.dp, vertical = 1.dp),
+        ) {
+          Text(
+            text = formatDuration(item.durationMs),
+            color = Color.White,
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+          )
+        }
+      }
+    }
+    Spacer(Modifier.width(12.dp))
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = item.name,
+        color = FmMediaLabel,
+        fontSize = 15.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Spacer(Modifier.height(3.dp))
+      val cleanArtist = item.artist?.takeIf { it.isNotBlank() && !it.equals("<unknown>", ignoreCase = true) }
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = if (kind == MediaKind.Audio && cleanArtist != null) {
+            "$cleanArtist · ${formatSize(item.sizeBytes)}"
+          } else {
+            formatSize(item.sizeBytes)
+          },
+          color = FmMediaSubLabel,
+          fontSize = 12.5.sp,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+          text = if (item.dateModified > 0L) formatDate(item.dateModified) else "",
+          color = FmMediaSubLabel,
+          fontSize = 12.5.sp,
+          maxLines = 1,
+        )
+      }
+    }
+  }
 }
 
 @Composable

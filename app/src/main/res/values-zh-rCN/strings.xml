@@ -164,6 +164,9 @@
     <string name="media_open_failed">没有可打开此文件的应用</string>
     <string name="media_grid_section">网格</string>
     <string name="media_grid_columns">%1$d 列</string>
+    <string name="media_view_section">视图</string>
+    <string name="media_view_grid">网格</string>
+    <string name="media_view_list">列表</string>
 
     <!-- New files -->
     <string name="new_files_title">新的文件</string>

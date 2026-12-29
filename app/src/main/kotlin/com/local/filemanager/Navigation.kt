@@ -28,6 +28,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.local.filemanager.data.FileRepository
 import com.local.filemanager.data.MediaKind
+import com.local.filemanager.data.MediaViewMode
 import com.local.filemanager.data.SettingsStore
 import com.local.filemanager.data.TransitionMode
 import com.local.filemanager.playback.AudioPlayback
@@ -142,6 +143,8 @@ fun MainNavigation(settingsStore: SettingsStore) {
               val vm: MediaViewModel =
                 viewModel(key = "media-${kind.name}") { MediaViewModel(FileRepository(appContext), kind) }
               val gridColumns by settingsStore.mediaGridColumns.collectAsStateWithLifecycle()
+              val viewModes by settingsStore.mediaViewModes.collectAsStateWithLifecycle()
+              val defaultMode = if (kind == MediaKind.Audio) MediaViewMode.List else MediaViewMode.Grid
               MediaScreen(
                 viewModel = vm,
                 onBack = { goBack() },
@@ -150,6 +153,8 @@ fun MainNavigation(settingsStore: SettingsStore) {
                 onPlayAudio = { tracks, index -> playAudio(tracks, index) },
                 gridColumns = gridColumns,
                 onGridColumnsChange = settingsStore::setMediaGridColumns,
+                viewMode = viewModes[kind] ?: defaultMode,
+                onViewModeChange = { mode -> settingsStore.setMediaViewMode(kind, mode) },
               )
             }
             entry<NewFiles> {

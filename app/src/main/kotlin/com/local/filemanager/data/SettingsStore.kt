@@ -11,6 +11,9 @@ enum class ThemeMode { Light, Dark }
 /** Screen transition style. [Instant] skips animations to save CPU on slower devices. */
 enum class TransitionMode { Fade, Instant }
 
+/** Display layout for media categories (Images / Audio / Videos). */
+enum class MediaViewMode { Grid, List }
+
 /**
  * App display language chosen in Settings. [System] follows the device language;
  * the others override it with their BCP 47 tag.
@@ -46,6 +49,10 @@ class SettingsStore private constructor(context: Context) {
   /** Number of columns used by the Videos and Audio category grids (2–4). */
   val mediaGridColumns: StateFlow<Int> = _mediaGridColumns.asStateFlow()
 
+  private val _mediaViewModes = MutableStateFlow(readMediaViewModes())
+  /** Preferred Grid/List view mode per media category. Audio defaults to List. */
+  val mediaViewModes: StateFlow<Map<MediaKind, MediaViewMode>> = _mediaViewModes.asStateFlow()
+
   private val _bookmarks = MutableStateFlow(readBookmarks())
   /** Folder paths bookmarked by the user, newest first. */
   val bookmarks: StateFlow<List<String>> = _bookmarks.asStateFlow()
@@ -77,6 +84,16 @@ class SettingsStore private constructor(context: Context) {
     if (_mediaGridColumns.value == clamped) return
     prefs.edit().putInt(KEY_GRID_COLUMNS, clamped).apply()
     _mediaGridColumns.value = clamped
+  }
+
+  fun mediaViewMode(kind: MediaKind): MediaViewMode =
+    _mediaViewModes.value[kind] ?: defaultViewMode(kind)
+
+  fun setMediaViewMode(kind: MediaKind, mode: MediaViewMode) {
+    val current = _mediaViewModes.value
+    if (current[kind] == mode) return
+    prefs.edit().putString(viewModeKey(kind), mode.name).apply()
+    _mediaViewModes.value = current + (kind to mode)
   }
 
   /** Adds [path] to the bookmarks; returns false when it was already bookmarked. */
@@ -121,6 +138,17 @@ class SettingsStore private constructor(context: Context) {
   private fun readGridColumns(): Int =
     prefs.getInt(KEY_GRID_COLUMNS, DEFAULT_GRID_COLUMNS).coerceIn(MIN_GRID_COLUMNS, MAX_GRID_COLUMNS)
 
+  private fun readMediaViewModes(): Map<MediaKind, MediaViewMode> =
+    MediaKind.entries.associateWith { kind ->
+      val stored = prefs.getString(viewModeKey(kind), null)
+      MediaViewMode.entries.firstOrNull { it.name == stored } ?: defaultViewMode(kind)
+    }
+
+  private fun viewModeKey(kind: MediaKind): String = "${KEY_MEDIA_VIEW_MODE_PREFIX}${kind.name}"
+
+  private fun defaultViewMode(kind: MediaKind): MediaViewMode =
+    if (kind == MediaKind.Audio) MediaViewMode.List else MediaViewMode.Grid
+
   private fun readNewFilesClearedAtMs(): Long =
     prefs.getLong(KEY_NEW_FILES_CLEARED_AT, 0L).coerceAtLeast(0L)
 
@@ -149,6 +177,7 @@ class SettingsStore private constructor(context: Context) {
     private const val KEY_TRANSITION = "transition_mode"
     private const val KEY_LANGUAGE = "app_language"
     private const val KEY_GRID_COLUMNS = "media_grid_columns"
+    private const val KEY_MEDIA_VIEW_MODE_PREFIX = "media_view_mode_"
     private const val KEY_BOOKMARKS = "bookmarks"
     private const val KEY_NEW_FILES_CLEARED_AT = "new_files_cleared_at_ms"
 
