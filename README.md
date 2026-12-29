@@ -1,4 +1,4 @@
-# Fenox (personal Android app)
+# Fenox 
 
 <img width="426" height="903" alt="FENOX 1" src="https://github.com/user-attachments/assets/17ca2d88-cd95-469d-8756-dd0313e1ef45" />
 <img width="421" height="902" alt="FENOX 3" src="https://github.com/user-attachments/assets/9c144bdb-1a18-4a40-9659-285f09dd2882" />
