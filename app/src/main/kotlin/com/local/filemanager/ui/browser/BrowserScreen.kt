@@ -34,6 +34,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -271,7 +273,7 @@ fun BrowserScreen(
     onDismissRename = { viewModel.dismissRenameDialog() },
     isCurrentBookmarked = isCurrentBookmarked,
     onStartDelete = { viewModel.startDelete() },
-    onConfirmDelete = { viewModel.confirmDelete() },
+    onConfirmDelete = { permanently -> viewModel.confirmDelete(permanently) },
     onDismissDelete = { viewModel.dismissDeleteDialog() },
     onToggleBookmark = { toggleBookmark() },
     onCompressSelected = { viewModel.compressSelected() },
@@ -295,11 +297,11 @@ private fun browserEventMessage(context: Context, event: BrowserEvent): String =
   BrowserEvent.Busy -> context.getString(R.string.clipboard_busy)
   is BrowserEvent.PasteFinished -> pasteResultMessage(context, event.result)
   is BrowserEvent.Renamed -> context.getString(R.string.renamed_to, event.newName)
-  is BrowserEvent.Deleted -> deleteResultMessage(context, event.result)
+  is BrowserEvent.Deleted -> deleteResultMessage(context, event.result, event.permanently)
   is BrowserEvent.Compressed -> compressResultMessage(context, event.outcome)
 }
 
-private fun deleteResultMessage(context: Context, result: DeleteResult): String {
+private fun deleteResultMessage(context: Context, result: DeleteResult, permanently: Boolean): String {
   if (result.failedCount > 0 && result.deletedCount == 0) {
     return when (result.failed.first().issue) {
       DeleteIssue.PermissionDenied -> context.getString(R.string.delete_error_permission)
@@ -309,7 +311,7 @@ private fun deleteResultMessage(context: Context, result: DeleteResult): String 
   val parts = ArrayList<String>()
   if (result.deletedCount > 0) {
     parts += context.resources.getQuantityString(
-      R.plurals.deleted_items,
+      if (permanently) R.plurals.deleted_items else R.plurals.trashed_items,
       result.deletedCount,
       result.deletedCount,
     )
@@ -383,7 +385,7 @@ internal fun BrowserContent(
   onDismissRename: () -> Unit = {},
   isCurrentBookmarked: Boolean = false,
   onStartDelete: () -> Unit = {},
-  onConfirmDelete: () -> Unit = {},
+  onConfirmDelete: (Boolean) -> Unit = {},
   onDismissDelete: () -> Unit = {},
   onToggleBookmark: () -> Unit = {},
   onCompressSelected: () -> Unit = {},
@@ -917,10 +919,11 @@ private fun SelectionAction(
 private fun DeleteDialog(
   dialog: DeleteDialogState,
   busy: Boolean,
-  onConfirm: () -> Unit,
+  onConfirm: (Boolean) -> Unit,
   onDismiss: () -> Unit,
 ) {
   val single = dialog.singleName
+  var permanentlyDelete by remember(dialog.paths) { mutableStateOf(false) }
   AlertDialog(
     onDismissRequest = { if (!busy) onDismiss() },
     containerColor = FmCardBg,
@@ -930,29 +933,66 @@ private fun DeleteDialog(
     title = {
       Text(
         text = stringResource(R.string.delete_title),
-        fontSize = 19.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Medium,
       )
     },
     text = {
-      Text(
-        text = if (single != null) {
-          stringResource(R.string.delete_message_single, single)
-        } else {
-          stringResource(R.string.delete_message_multiple, dialog.paths.size)
-        },
-        fontSize = 14.5.sp,
-        lineHeight = 20.sp,
-        color = FmTextSecondary,
-      )
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+          text = if (single != null) {
+            stringResource(R.string.delete_message_single, single)
+          } else {
+            stringResource(R.string.delete_message_multiple, dialog.paths.size)
+          },
+          fontSize = 15.sp,
+          lineHeight = 21.sp,
+          color = FmTextSecondary,
+        )
+        Text(
+          text = stringResource(
+            R.string.delete_summary,
+            dialog.folderCount,
+            dialog.fileCount,
+            formatSize(dialog.totalSizeBytes),
+          ),
+          fontSize = 13.sp,
+          color = FmTextSecondary,
+        )
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .clickable(enabled = !busy) { permanentlyDelete = !permanentlyDelete }
+            .padding(vertical = 2.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Checkbox(
+            checked = permanentlyDelete,
+            onCheckedChange = { permanentlyDelete = it },
+            enabled = !busy,
+            colors = CheckboxDefaults.colors(
+              checkedColor = FmTeal,
+              uncheckedColor = FmTextSecondary,
+              checkmarkColor = Color.White,
+            ),
+          )
+          Spacer(Modifier.width(4.dp))
+          Text(
+            text = stringResource(R.string.delete_permanently),
+            fontSize = 14.5.sp,
+            color = if (permanentlyDelete) Color(0xFF4FC3F7) else FmTeal,
+          )
+        }
+      }
     },
     confirmButton = {
-      TextButton(onClick = onConfirm, enabled = !busy) {
+      TextButton(onClick = { onConfirm(permanentlyDelete) }, enabled = !busy) {
         Text(
-          text = stringResource(R.string.action_delete),
+          text = stringResource(R.string.delete_ok),
           fontSize = 14.sp,
           fontWeight = FontWeight.SemiBold,
-          color = if (busy) FmAccentRed.copy(alpha = 0.5f) else FmAccentRed,
+          color = if (busy) FmTeal.copy(alpha = 0.5f) else FmTeal,
         )
       }
     },
@@ -961,7 +1001,7 @@ private fun DeleteDialog(
         Text(
           text = stringResource(R.string.delete_cancel),
           fontSize = 14.sp,
-          color = if (busy) FmTextSecondary.copy(alpha = 0.5f) else FmTextSecondary,
+          color = if (busy) FmTeal.copy(alpha = 0.5f) else FmTeal,
         )
       }
     },

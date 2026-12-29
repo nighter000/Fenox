@@ -20,6 +20,7 @@
     <string name="cat_documents">文档</string>
     <string name="cat_apps">应用</string>
     <string name="cat_new_files">新的文件</string>
+    <string name="cat_recycle_bin">回收站</string>
     <string name="cat_cloud">云</string>
     <string name="cat_remote_storage">远程存储</string>
     <string name="cat_network">从网络访问</string>
@@ -103,13 +104,31 @@
     <string name="open_with_title">打开方式</string>
     <string name="open_with_failed">没有可打开此文件的应用</string>
     <string name="share_failed">没有可分享此文件的应用</string>
-    <string name="delete_title">删除？</string>
-    <string name="delete_message_single">“%1$s”将被永久删除，且无法恢复。</string>
-    <string name="delete_message_multiple">%1$d 个项目将被永久删除，且无法恢复。</string>
+    <string name="delete_title">删除</string>
+    <string name="delete_message_single">确定要删除“%1$s”吗？</string>
+    <string name="delete_message_multiple">确定要删除 %1$d 个项目吗？</string>
+    <string name="delete_summary">文件夹：%1$d，文件：%2$d，大小：%3$s</string>
+    <string name="delete_permanently">永久删除</string>
+    <string name="delete_ok">确定</string>
     <string name="delete_cancel">取消</string>
     <plurals name="deleted_items">
         <item quantity="other">已删除 %1$d 项</item>
     </plurals>
+    <plurals name="trashed_items">
+        <item quantity="other">已将 %1$d 项移至回收站</item>
+    </plurals>
+    <string name="recycle_bin_empty_btn">清空</string>
+    <string name="recycle_bin_empty_state">回收站为空</string>
+    <string name="recycle_bin_restore">还原</string>
+    <string name="recycle_bin_delete_forever">永久删除</string>
+    <string name="recycle_bin_restored">已还原 %1$d 项</string>
+    <string name="recycle_bin_deleted_forever">已永久删除 %1$d 项</string>
+    <string name="recycle_bin_emptied">回收站已清空（释放 %1$s）</string>
+    <string name="recycle_bin_empty_confirm_title">清空回收站？</string>
+    <string name="recycle_bin_empty_confirm_message">回收站中的全部 %1$d 个项目将被永久删除，且无法恢复。</string>
+    <string name="recycle_bin_item_confirm_title">永久删除？</string>
+    <string name="recycle_bin_item_confirm_message">“%1$s”将被永久删除，且无法恢复。</string>
+    <string name="recycle_bin_original_location">来自：%1$s</string>
     <string name="delete_partial_failed">%1$d 项无法删除</string>
     <string name="delete_error_permission">存储访问被拒绝</string>
     <string name="delete_error_failed">无法删除所选项目</string>

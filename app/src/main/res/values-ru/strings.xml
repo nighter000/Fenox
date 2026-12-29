@@ -20,6 +20,7 @@
     <string name="cat_documents">Документы</string>
     <string name="cat_apps">Приложения</string>
     <string name="cat_new_files">Новые файлы</string>
+    <string name="cat_recycle_bin">Корзина</string>
     <string name="cat_cloud">Облако</string>
     <string name="cat_remote_storage">Удалённое хранилище</string>
     <string name="cat_network">Сетевой доступ</string>
@@ -118,9 +119,12 @@
     <string name="open_with_title">Открыть с помощью</string>
     <string name="open_with_failed">Нет приложения для открытия этого файла</string>
     <string name="share_failed">Нет приложения для отправки этого файла</string>
-    <string name="delete_title">Удалить?</string>
-    <string name="delete_message_single">«%1$s» будет удалён безвозвратно. Это действие нельзя отменить.</string>
-    <string name="delete_message_multiple">%1$d элементов будут удалены безвозвратно. Это действие нельзя отменить.</string>
+    <string name="delete_title">Удаление</string>
+    <string name="delete_message_single">Вы уверены, что хотите удалить «%1$s»?</string>
+    <string name="delete_message_multiple">Вы уверены, что хотите удалить %1$d элементов?</string>
+    <string name="delete_summary">Папок: %1$d, Файлов: %2$d, Размер: %3$s</string>
+    <string name="delete_permanently">Удалить навсегда</string>
+    <string name="delete_ok">ОК</string>
     <string name="delete_cancel">Отмена</string>
     <plurals name="deleted_items">
         <item quantity="one">Удалён %1$d элемент</item>
@@ -128,6 +132,24 @@
         <item quantity="many">Удалено %1$d элементов</item>
         <item quantity="other">Удалено %1$d элемента</item>
     </plurals>
+    <plurals name="trashed_items">
+        <item quantity="one">Перемещён %1$d элемент в корзину</item>
+        <item quantity="few">Перемещено %1$d элемента в корзину</item>
+        <item quantity="many">Перемещено %1$d элементов в корзину</item>
+        <item quantity="other">Перемещено %1$d элемента в корзину</item>
+    </plurals>
+    <string name="recycle_bin_empty_btn">ОЧИСТИТЬ</string>
+    <string name="recycle_bin_empty_state">Корзина пуста</string>
+    <string name="recycle_bin_restore">Восстановить</string>
+    <string name="recycle_bin_delete_forever">Удалить навсегда</string>
+    <string name="recycle_bin_restored">Восстановлено: %1$d</string>
+    <string name="recycle_bin_deleted_forever">Удалено навсегда: %1$d</string>
+    <string name="recycle_bin_emptied">Корзина очищена (освобождено %1$s)</string>
+    <string name="recycle_bin_empty_confirm_title">Очистить корзину?</string>
+    <string name="recycle_bin_empty_confirm_message">Все %1$d элементов в корзине будут удалены безвозвратно. Это действие нельзя отменить.</string>
+    <string name="recycle_bin_item_confirm_title">Удалить навсегда?</string>
+    <string name="recycle_bin_item_confirm_message">«%1$s» будет удалён безвозвратно. Это действие нельзя отменить.</string>
+    <string name="recycle_bin_original_location">Из: %1$s</string>
     <string name="delete_partial_failed">Не удалось удалить: %1$d</string>
     <string name="delete_error_permission">Отказано в доступе к памяти</string>
     <string name="delete_error_failed">Не удалось удалить выбранные элементы</string>

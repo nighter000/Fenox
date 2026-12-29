@@ -15,6 +15,9 @@ import kotlinx.serialization.Serializable
 /** Recently added/modified files grouped by date, with a Clear button. */
 @Serializable data object NewFiles : NavKey
 
+/** Local recycle bin where deleted items can be restored or emptied forever. */
+@Serializable data object RecycleBin : NavKey
+
 /** Settings: appearance (manual light/dark theme), transitions, language entry and about. */
 @Serializable data object Settings : NavKey
 

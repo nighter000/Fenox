@@ -20,6 +20,7 @@
     <string name="cat_documents">Documente</string>
     <string name="cat_apps">Aplicații</string>
     <string name="cat_new_files">Fișiere noi</string>
+    <string name="cat_recycle_bin">Coș de reciclare</string>
     <string name="cat_cloud">Cloud</string>
     <string name="cat_remote_storage">Stocare la distanță</string>
     <string name="cat_network">Acces la rețea</string>
@@ -113,15 +114,35 @@
     <string name="open_with_title">Deschide cu</string>
     <string name="open_with_failed">Nicio aplicație nu poate deschide acest fișier</string>
     <string name="share_failed">Nicio aplicație nu poate partaja acest fișier</string>
-    <string name="delete_title">Ștergi?</string>
-    <string name="delete_message_single">„%1$s” va fi șters definitiv. Această acțiune nu poate fi anulată.</string>
-    <string name="delete_message_multiple">%1$d elemente vor fi șterse definitiv. Această acțiune nu poate fi anulată.</string>
+    <string name="delete_title">Ștergere</string>
+    <string name="delete_message_single">Sigur vrei să ștergi „%1$s”?</string>
+    <string name="delete_message_multiple">Sigur vrei să ștergi %1$d elemente?</string>
+    <string name="delete_summary">Dosare: %1$d, Fișiere: %2$d, Dimensiune: %3$s</string>
+    <string name="delete_permanently">Șterge definitiv</string>
+    <string name="delete_ok">OK</string>
     <string name="delete_cancel">Anulează</string>
     <plurals name="deleted_items">
         <item quantity="one">Șters %1$d element</item>
         <item quantity="few">Șterse %1$d elemente</item>
         <item quantity="other">Șterse %1$d de elemente</item>
     </plurals>
+    <plurals name="trashed_items">
+        <item quantity="one">Mutat %1$d element în Coșul de reciclare</item>
+        <item quantity="few">Mutate %1$d elemente în Coșul de reciclare</item>
+        <item quantity="other">Mutate %1$d de elemente în Coșul de reciclare</item>
+    </plurals>
+    <string name="recycle_bin_empty_btn">GOLEȘTE</string>
+    <string name="recycle_bin_empty_state">Coșul de reciclare este gol</string>
+    <string name="recycle_bin_restore">Restaurează</string>
+    <string name="recycle_bin_delete_forever">Șterge definitiv</string>
+    <string name="recycle_bin_restored">Restaurate: %1$d</string>
+    <string name="recycle_bin_deleted_forever">Șterse definitiv: %1$d</string>
+    <string name="recycle_bin_emptied">Coș golit (%1$s eliberați)</string>
+    <string name="recycle_bin_empty_confirm_title">Golești Coșul de reciclare?</string>
+    <string name="recycle_bin_empty_confirm_message">Toate cele %1$d elemente din Coșul de reciclare vor fi șterse definitiv. Această acțiune nu poate fi anulată.</string>
+    <string name="recycle_bin_item_confirm_title">Ștergi definitiv?</string>
+    <string name="recycle_bin_item_confirm_message">„%1$s” va fi șters definitiv. Această acțiune nu poate fi anulată.</string>
+    <string name="recycle_bin_original_location">Din: %1$s</string>
     <string name="delete_partial_failed">%1$d nu au putut fi șterse</string>
     <string name="delete_error_permission">Acces la stocare refuzat</string>
     <string name="delete_error_failed">Nu s-au putut șterge elementele selectate</string>

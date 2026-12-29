@@ -12,6 +12,7 @@ import com.local.filemanager.data.FileOperations
 import com.local.filemanager.data.FileRepository
 import com.local.filemanager.data.PasteIssue
 import com.local.filemanager.data.PasteResult
+import com.local.filemanager.data.RecycleBin
 import com.local.filemanager.data.RenameResult
 import com.local.filemanager.data.StorageInfo
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,9 @@ data class RenameDialogState(
 data class DeleteDialogState(
   val paths: List<String>,
   val names: List<String>,
+  val folderCount: Int = 0,
+  val fileCount: Int = 0,
+  val totalSizeBytes: Long = 0L,
 ) {
   /** Set when exactly one item is being deleted, so the dialog can name it. */
   val singleName: String? get() = if (paths.size == 1) names.firstOrNull() else null
@@ -62,7 +66,7 @@ sealed interface BrowserEvent {
   data object ClipboardCleared : BrowserEvent
   data class PasteFinished(val result: PasteResult) : BrowserEvent
   data class Renamed(val newName: String) : BrowserEvent
-  data class Deleted(val result: DeleteResult) : BrowserEvent
+  data class Deleted(val result: DeleteResult, val permanently: Boolean = false) : BrowserEvent
   data class Compressed(val outcome: CompressOutcome) : BrowserEvent
   data object Busy : BrowserEvent
 }
@@ -304,13 +308,40 @@ class BrowserViewModel(
     }
     val entries = rawEntries.filter { it.path in state.selectedPaths }
     if (entries.isEmpty()) return
+    val paths = entries.map { it.path }
+    val initialFolders = entries.count { it.isDirectory }
+    val initialFiles = entries.count { !it.isDirectory }
+    val initialSize = entries.sumOf { it.sizeBytes }
     _uiState.update {
       it.copy(
         deleteDialog = DeleteDialogState(
-          paths = entries.map { entry -> entry.path },
+          paths = paths,
           names = entries.map { entry -> entry.name },
+          folderCount = initialFolders,
+          fileCount = initialFiles,
+          totalSizeBytes = initialSize,
         ),
       )
+    }
+    // If any folder is selected, refine recursive counts and size in the background.
+    if (initialFolders > 0) {
+      viewModelScope.launch {
+        val props = withContext(Dispatchers.IO) { FileOperations.properties(paths) }
+        val folders = props.sumOf { if (it.isDirectory) 1 + it.folderCount else 0 }
+        val files = props.sumOf { if (it.isDirectory) it.fileCount else 1 }
+        val size = props.sumOf { it.sizeBytes }
+        _uiState.update { current ->
+          val dlg = current.deleteDialog ?: return@update current
+          if (dlg.paths != paths) return@update current
+          current.copy(
+            deleteDialog = dlg.copy(
+              folderCount = folders,
+              fileCount = files,
+              totalSizeBytes = size,
+            ),
+          )
+        }
+      }
     }
   }
 
@@ -319,7 +350,7 @@ class BrowserViewModel(
     _uiState.update { if (it.deleteDialog == null) it else it.copy(deleteDialog = null) }
   }
 
-  fun confirmDelete() {
+  fun confirmDelete(permanently: Boolean = false) {
     val state = _uiState.value
     val dialog = state.deleteDialog ?: return
     if (state.busy) return
@@ -328,17 +359,21 @@ class BrowserViewModel(
     viewModelScope.launch {
       // Runs to completion even if the user leaves this folder mid-delete.
       val result = withContext(Dispatchers.IO + NonCancellable) {
-        val outcome = FileOperations.delete(paths)
+        val outcome = if (permanently) {
+          FileOperations.delete(paths)
+        } else {
+          RecycleBin.moveToTrash(paths)
+        }
         if (outcome.deletedPaths.isNotEmpty()) {
           FileClipboard.prune(outcome.deletedPaths)
-          // Rescan the folder too so MediaStore drops rows for deleted folders and their contents.
+          // Rescan the folder too so MediaStore drops rows for deleted/trashed items.
           repository.notifyFilesChanged(outcome.deletedPaths + currentPath)
         }
         outcome
       }
       _uiState.update { it.copy(busy = false) }
       reload(showLoading = false)
-      send(BrowserEvent.Deleted(result))
+      send(BrowserEvent.Deleted(result, permanently = permanently))
     }
   }
 

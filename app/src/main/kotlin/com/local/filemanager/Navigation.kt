@@ -43,6 +43,8 @@ import com.local.filemanager.ui.media.MediaScreen
 import com.local.filemanager.ui.media.MediaViewModel
 import com.local.filemanager.ui.newfiles.NewFilesScreen
 import com.local.filemanager.ui.newfiles.NewFilesViewModel
+import com.local.filemanager.ui.recyclebin.RecycleBinScreen
+import com.local.filemanager.ui.recyclebin.RecycleBinViewModel
 import com.local.filemanager.ui.player.AudioPlayerScreen
 import com.local.filemanager.ui.player.MiniPlayerBar
 import com.local.filemanager.ui.player.VideoPlayerScreen
@@ -106,6 +108,7 @@ fun MainNavigation(settingsStore: SettingsStore) {
                 onOpenAnalysis = { backStack.add(Analysis) },
                 onOpenMedia = { kind -> backStack.add(Media(kind.name)) },
                 onOpenNewFiles = { backStack.add(NewFiles) },
+                onOpenRecycleBin = { backStack.add(RecycleBin) },
                 onOpenSettings = { backStack.add(Settings) },
                 viewModel = vm,
                 bookmarks = bookmarks,
@@ -167,6 +170,14 @@ fun MainNavigation(settingsStore: SettingsStore) {
                 onNavigateHome = { goHome() },
                 onPlayVideo = { uri, title -> backStack.add(VideoPlayer(uri, title)) },
                 onPlayAudio = { tracks, index -> playAudio(tracks, index) },
+              )
+            }
+            entry<RecycleBin> {
+              val vm: RecycleBinViewModel = viewModel { RecycleBinViewModel(FileRepository(appContext)) }
+              RecycleBinScreen(
+                viewModel = vm,
+                onBack = { goBack() },
+                onNavigateHome = { goHome() },
               )
             }
             entry<Settings> {

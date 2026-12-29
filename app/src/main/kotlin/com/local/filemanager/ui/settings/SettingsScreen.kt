@@ -84,7 +84,7 @@ fun SettingsScreen(
   val versionName = remember {
     runCatching {
       context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }.getOrNull() ?: "1.6"
+    }.getOrNull() ?: "1.7"
   }
 
   SettingsContent(
@@ -650,7 +650,7 @@ fun SettingsScreenPreview() {
       transitionMode = TransitionMode.Fade,
       appLanguage = AppLanguage.System,
       iconStyle = IconStyle.Default,
-      versionName = "1.6",
+      versionName = "1.7",
       onSelectTheme = {},
       onSelectTransition = {},
       onSelectIconStyle = {},
@@ -669,7 +669,7 @@ fun SettingsScreenDarkPreview() {
       transitionMode = TransitionMode.Instant,
       appLanguage = AppLanguage.Romanian,
       iconStyle = IconStyle.MaterialYou,
-      versionName = "1.6",
+      versionName = "1.7",
       onSelectTheme = {},
       onSelectTransition = {},
       onSelectIconStyle = {},

@@ -20,6 +20,7 @@
     <string name="cat_documents">Documents</string>
     <string name="cat_apps">Apps</string>
     <string name="cat_new_files">New Files</string>
+    <string name="cat_recycle_bin">Recycle Bin</string>
     <string name="cat_cloud">Cloud</string>
     <string name="cat_remote_storage">Remote Storage</string>
     <string name="cat_network">Network Access</string>
@@ -108,14 +109,33 @@
     <string name="open_with_title">Open with</string>
     <string name="open_with_failed">No app can open this file</string>
     <string name="share_failed">No app can share this file</string>
-    <string name="delete_title">Delete?</string>
-    <string name="delete_message_single">“%1$s” will be permanently deleted. This can’t be undone.</string>
-    <string name="delete_message_multiple">%1$d items will be permanently deleted. This can’t be undone.</string>
+    <string name="delete_title">Delete</string>
+    <string name="delete_message_single">Are you sure you want to delete \'%1$s\'?</string>
+    <string name="delete_message_multiple">Are you sure you want to delete %1$d items?</string>
+    <string name="delete_summary">Folders: %1$d, Files: %2$d, Size: %3$s</string>
+    <string name="delete_permanently">Permanently delete</string>
+    <string name="delete_ok">OK</string>
     <string name="delete_cancel">Cancel</string>
     <plurals name="deleted_items">
         <item quantity="one">Deleted %1$d item</item>
         <item quantity="other">Deleted %1$d items</item>
     </plurals>
+    <plurals name="trashed_items">
+        <item quantity="one">Moved %1$d item to Recycle Bin</item>
+        <item quantity="other">Moved %1$d items to Recycle Bin</item>
+    </plurals>
+    <string name="recycle_bin_empty_btn">EMPTY</string>
+    <string name="recycle_bin_empty_state">Recycle Bin is empty</string>
+    <string name="recycle_bin_restore">Restore</string>
+    <string name="recycle_bin_delete_forever">Delete permanently</string>
+    <string name="recycle_bin_restored">Restored %1$d item(s)</string>
+    <string name="recycle_bin_deleted_forever">Permanently deleted %1$d item(s)</string>
+    <string name="recycle_bin_emptied">Recycle Bin emptied (%1$s freed)</string>
+    <string name="recycle_bin_empty_confirm_title">Empty Recycle Bin?</string>
+    <string name="recycle_bin_empty_confirm_message">All %1$d items in the Recycle Bin will be permanently deleted. This can’t be undone.</string>
+    <string name="recycle_bin_item_confirm_title">Delete permanently?</string>
+    <string name="recycle_bin_item_confirm_message">“%1$s” will be permanently deleted. This can’t be undone.</string>
+    <string name="recycle_bin_original_location">From: %1$s</string>
     <string name="delete_partial_failed">%1$d couldn’t be deleted</string>
     <string name="delete_error_permission">Storage access denied</string>
     <string name="delete_error_failed">Couldn’t delete the selected items</string>

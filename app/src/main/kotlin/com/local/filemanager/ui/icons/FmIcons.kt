@@ -306,6 +306,79 @@ fun NewFilesIcon(modifier: Modifier = Modifier) = Canvas(modifier.size(64.dp)) {
 }
 
 @Composable
+fun RecycleBinIcon(modifier: Modifier = Modifier, hasItems: Boolean = false) = Canvas(modifier.size(64.dp)) {
+  frame {
+    // Soft ground shadow
+    drawOval(Color(0x18000000), topLeft = Offset(17f, 54.5f), size = Size(30f, 5f))
+    // White crumpled paper sheets peeking out when non-empty
+    if (hasItems) {
+      val sheetLeft = Path().apply {
+        moveTo(19f, 20f)
+        lineTo(31f, 11.5f)
+        lineTo(41f, 19.5f)
+        close()
+      }
+      val sheetRight = Path().apply {
+        moveTo(27f, 19.5f)
+        lineTo(36.5f, 13.5f)
+        lineTo(45.5f, 20f)
+        close()
+      }
+      drawPath(sheetLeft, Color(0xFFF7F7F7))
+      drawPath(sheetLeft, Color(0xFFD0D0D0), style = Stroke(width = 1f))
+      drawPath(sheetRight, Color(0xFFEDEDED))
+      drawPath(sheetRight, Color(0xFFCCCCCC), style = Stroke(width = 1f))
+    }
+    // Tapered light-grey basket body
+    val body = Path().apply {
+      moveTo(16f, 21f)
+      lineTo(48f, 21f)
+      lineTo(44.2f, 50.5f)
+      quadraticTo(43.8f, 54f, 40f, 54f)
+      lineTo(24f, 54f)
+      quadraticTo(20.2f, 54f, 19.8f, 50.5f)
+      close()
+    }
+    drawPath(body, brush = vGrad(Color(0xFFDADADA), Color(0xFFC2C2C2), top = 21f, bottom = 54f))
+    // Rim at top of basket
+    drawRoundRect(
+      brush = vGrad(Color(0xFFA6A6A6), Color(0xFF8C8C8C), top = 17.5f, bottom = 22.5f),
+      topLeft = Offset(13.5f, 17.5f),
+      size = Size(37f, 5f),
+      cornerRadius = corner(2.5f),
+    )
+    // Blue recycle triangle emblem
+    val blue = Color(0xFF039BE5)
+    val arrowStroke = Stroke(width = 3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val cx = 32f
+    val cy = 38.5f
+    val radius = 8.4f
+    for (angle in listOf(-90f, 30f, 150f)) {
+      val startDeg = angle - 26f
+      val endDeg = angle + 40f
+      val arcPath = Path().apply {
+        val p0 = polar(cx, cy, radius, startDeg)
+        moveTo(p0.x, p0.y)
+        val p1 = polar(cx, cy, radius, angle + 8f)
+        val p2 = polar(cx, cy, radius, endDeg)
+        quadraticTo(p1.x, p1.y, p2.x, p2.y)
+      }
+      drawPath(arcPath, color = blue, style = arrowStroke)
+      val tip = polar(cx, cy, radius, endDeg)
+      val headBack1 = polar(cx, cy, radius - 3.6f, endDeg - 26f)
+      val headBack2 = polar(cx, cy, radius + 3.6f, endDeg - 26f)
+      val head = Path().apply {
+        moveTo(tip.x, tip.y)
+        lineTo(headBack1.x, headBack1.y)
+        lineTo(headBack2.x, headBack2.y)
+        close()
+      }
+      drawPath(head, color = blue)
+    }
+  }
+}
+
+@Composable
 fun CloudIcon(modifier: Modifier = Modifier) = Canvas(modifier.size(64.dp)) {
   frame {
     val blue = vGrad(Color(0xFF64B5F8), Color(0xFF2A76D2), top = 16f, bottom = 52f)

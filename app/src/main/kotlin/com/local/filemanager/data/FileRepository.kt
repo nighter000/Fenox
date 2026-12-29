@@ -33,6 +33,7 @@ data class HomeStats(
   val downloads: CategoryStats = CategoryStats(),
   val apps: CategoryStats = CategoryStats(),
   val newFiles: CategoryStats = CategoryStats(),
+  val recycleBin: CategoryStats = CategoryStats(),
 )
 
 data class FileEntry(
@@ -117,6 +118,7 @@ class FileRepository(private val context: Context) {
       downloads = dirStats(File(root, Environment.DIRECTORY_DOWNLOADS)),
       apps = appStats(),
       newFiles = newFiles,
+      recycleBin = RecycleBin.stats(),
     )
   }
 

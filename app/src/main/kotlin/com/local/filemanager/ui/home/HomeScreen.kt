@@ -87,6 +87,7 @@ import com.local.filemanager.ui.icons.MenuGlyph
 import com.local.filemanager.ui.icons.MoreGlyph
 import com.local.filemanager.ui.icons.NetworkAccessIcon
 import com.local.filemanager.ui.icons.NewFilesIcon
+import com.local.filemanager.ui.icons.RecycleBinIcon
 import com.local.filemanager.ui.icons.RemoteStorageIcon
 import com.local.filemanager.ui.icons.StorageAnalysisIcon
 import com.local.filemanager.ui.icons.StorageIcon
@@ -119,6 +120,7 @@ enum class HomeCategory {
   Documents,
   Apps,
   NewFiles,
+  RecycleBin,
   Cloud,
   RemoteStorage,
   Network,
@@ -135,6 +137,7 @@ private fun labelRes(category: HomeCategory): Int = when (category) {
   HomeCategory.Documents -> R.string.cat_documents
   HomeCategory.Apps -> R.string.cat_apps
   HomeCategory.NewFiles -> R.string.cat_new_files
+  HomeCategory.RecycleBin -> R.string.cat_recycle_bin
   HomeCategory.Cloud -> R.string.cat_cloud
   HomeCategory.RemoteStorage -> R.string.cat_remote_storage
   HomeCategory.Network -> R.string.cat_network
@@ -146,6 +149,7 @@ fun HomeScreen(
   onOpenAnalysis: () -> Unit,
   onOpenMedia: (MediaKind) -> Unit,
   onOpenNewFiles: () -> Unit = {},
+  onOpenRecycleBin: () -> Unit = {},
   onOpenSettings: () -> Unit,
   viewModel: HomeViewModel,
   bookmarks: List<String> = emptyList(),
@@ -213,6 +217,7 @@ fun HomeScreen(
         HomeCategory.Audio -> if (hasAccess) onOpenMedia(MediaKind.Audio) else requestAccess()
         HomeCategory.Video -> if (hasAccess) onOpenMedia(MediaKind.Video) else requestAccess()
         HomeCategory.NewFiles -> if (hasAccess) onOpenNewFiles() else requestAccess()
+        HomeCategory.RecycleBin -> if (hasAccess) onOpenRecycleBin() else requestAccess()
         else -> scope.launch {
           val label = context.getString(labelRes(category))
           snackbarHostState.showSnackbar(context.getString(R.string.coming_soon, label))
@@ -314,7 +319,7 @@ internal fun HomeContent(
         CategoryTile(
           label = stringResource(labelRes(category)),
           stat = statTextFor(category, stats),
-          icon = { CategoryIcon(category) },
+          icon = { CategoryIcon(category, recycleBinHasItems = stats.recycleBin.count > 0) },
           onClick = { onTileClick(category) },
         )
       }
@@ -423,6 +428,7 @@ private fun statTextFor(category: HomeCategory, stats: HomeStats): String? = whe
   HomeCategory.Documents -> sizeWithCount(stats.documents)
   HomeCategory.Apps -> sizeWithCount(stats.apps)
   HomeCategory.NewFiles -> sizeWithCount(stats.newFiles)
+  HomeCategory.RecycleBin -> formatSize(stats.recycleBin.sizeBytes)
   HomeCategory.Cloud, HomeCategory.RemoteStorage, HomeCategory.Network -> null
 }
 
@@ -443,7 +449,7 @@ private fun materialYouTileColors(): Pair<Color, Color> {
 }
 
 @Composable
-private fun CategoryIcon(category: HomeCategory) {
+private fun CategoryIcon(category: HomeCategory, recycleBinHasItems: Boolean = false) {
   if (LocalIconStyle.current == IconStyle.MaterialYou) {
     val iconRes = when (category) {
       HomeCategory.InternalStorage -> R.drawable.ic_my_storage
@@ -455,6 +461,7 @@ private fun CategoryIcon(category: HomeCategory) {
       HomeCategory.Documents -> R.drawable.ic_my_documents
       HomeCategory.Apps -> R.drawable.ic_my_apps
       HomeCategory.NewFiles -> R.drawable.ic_my_new_files
+      HomeCategory.RecycleBin -> R.drawable.ic_my_recycle_bin
       HomeCategory.Cloud -> R.drawable.ic_my_cloud
       HomeCategory.RemoteStorage -> R.drawable.ic_my_remote
       HomeCategory.Network -> R.drawable.ic_my_network
@@ -487,6 +494,7 @@ private fun CategoryIcon(category: HomeCategory) {
     HomeCategory.Documents -> DocumentsIcon()
     HomeCategory.Apps -> AppsIcon()
     HomeCategory.NewFiles -> NewFilesIcon()
+    HomeCategory.RecycleBin -> RecycleBinIcon(hasItems = recycleBinHasItems)
     HomeCategory.Cloud -> CloudIcon()
     HomeCategory.RemoteStorage -> RemoteStorageIcon()
     HomeCategory.Network -> NetworkAccessIcon()
