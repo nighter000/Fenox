@@ -1,0 +1,166 @@
+<resources>
+    <string name="app_name">文件管理器+</string>
+
+    <!-- Home -->
+    <string name="menu">菜单</string>
+    <string name="more_options">更多选项</string>
+    <string name="search">搜索</string>
+    <string name="sort">排序</string>
+    <string name="refresh">刷新</string>
+    <string name="rescan">重新扫描</string>
+    <string name="navigate_up">返回上级</string>
+    <string name="home">主页</string>
+
+    <string name="cat_internal_storage">主存</string>
+    <string name="cat_downloads">下载</string>
+    <string name="cat_storage_analysis">主存分析</string>
+    <string name="cat_images">图像</string>
+    <string name="cat_audio">音频</string>
+    <string name="cat_video">视频</string>
+    <string name="cat_documents">文档</string>
+    <string name="cat_apps">应用</string>
+    <string name="cat_new_files">新的文件</string>
+    <string name="cat_cloud">云</string>
+    <string name="cat_remote_storage">远程存储</string>
+    <string name="cat_network">从网络访问</string>
+    <string name="cat_archives">压缩包</string>
+    <string name="cat_others">其他</string>
+    <string name="cat_apks">安装包</string>
+
+    <string name="storage_usage">%1$s / %2$s</string>
+    <string name="storage_used_percent">%1$d%% 使用中</string>
+    <string name="size_with_count">%1$s (%2$d)</string>
+    <string name="coming_soon">%1$s 暂未开放</string>
+
+    <!-- Permissions -->
+    <string name="permission_title">需要存储权限</string>
+    <string name="permission_body">要浏览设备上的所有文件，请为“文件管理器+”开启“所有文件访问权限”。</string>
+    <string name="permission_grant">授予权限</string>
+    <string name="permission_granted">已获得存储权限</string>
+    <string name="permission_denied">需要存储权限才能浏览文件。</string>
+
+    <!-- Browser -->
+    <plurals name="items_count">
+        <item quantity="other">%1$d 项</item>
+    </plurals>
+    <string name="empty_folder">此文件夹为空</string>
+    <string name="loading">加载中…</string>
+    <string name="error_listing">无法打开文件夹：%1$s</string>
+    <string name="search_hint">在当前文件夹中搜索</string>
+    <string name="clear_search">清除搜索</string>
+    <string name="no_search_results">未找到“%1$s”</string>
+    <string name="internal_storage">主存</string>
+
+    <!-- File operations -->
+    <string name="selected_count">已选择 %1$d 项</string>
+    <string name="action_copy">复制</string>
+    <string name="action_cut">剪切</string>
+    <string name="action_rename">重命名</string>
+    <string name="action_share">分享</string>
+    <string name="action_open_with">打开方式</string>
+    <string name="action_paste_here">粘贴到此</string>
+    <string name="action_clear_clipboard">清空剪贴板</string>
+    <string name="clipboard_cleared">剪贴板已清空</string>
+    <string name="clipboard_busy">仍有文件操作正在进行</string>
+    <plurals name="copied_to_clipboard">
+        <item quantity="other">已复制 %1$d 项到剪贴板</item>
+    </plurals>
+    <plurals name="cut_to_clipboard">
+        <item quantity="other">已剪切 %1$d 项到剪贴板</item>
+    </plurals>
+    <plurals name="paste_copied_done">
+        <item quantity="other">已复制 %1$d 项</item>
+    </plurals>
+    <plurals name="paste_moved_done">
+        <item quantity="other">已移动 %1$d 项</item>
+    </plurals>
+    <string name="paste_partial_failed">%1$d 项失败</string>
+    <string name="paste_unchanged">%1$d 项已在此处</string>
+    <string name="paste_error_not_found">项目已不存在</string>
+    <string name="paste_error_into_itself">无法将文件夹粘贴到其自身内</string>
+    <string name="paste_error_permission">存储访问被拒绝</string>
+    <string name="paste_error_failed">无法粘贴该项目</string>
+    <string name="rename_title">重命名</string>
+    <string name="rename_label">新名称</string>
+    <string name="rename_confirm">确定</string>
+    <string name="rename_cancel">取消</string>
+    <string name="rename_error_invalid">请输入有效的名称</string>
+    <string name="rename_error_exists">已存在名为“%1$s”的项目</string>
+    <string name="rename_error_failed">无法重命名此项目</string>
+    <string name="renamed_to">已重命名为“%1$s”</string>
+    <string name="share_no_files">只能分享文件</string>
+    <string name="share_title">分享到</string>
+    <string name="open_with_title">打开方式</string>
+    <string name="open_with_failed">没有可打开此文件的应用</string>
+    <string name="share_failed">没有可分享此文件的应用</string>
+
+    <!-- Sort -->
+    <string name="sort_name_asc">名称 (A–Z)</string>
+    <string name="sort_name_desc">名称 (Z–A)</string>
+    <string name="sort_date_newest">日期 (最新优先)</string>
+    <string name="sort_date_oldest">日期 (最早优先)</string>
+    <string name="sort_size_largest">大小 (从大到小)</string>
+    <string name="sort_size_smallest">大小 (从小到大)</string>
+    <string name="sort_count_most">项目 (最多优先)</string>
+    <string name="sort_count_least">项目 (最少优先)</string>
+
+    <!-- Storage analysis -->
+    <string name="analysis_free_space">可用 %1$s</string>
+    <string name="analysis_large_files">大文件</string>
+    <string name="analysis_large_files_desc">大于 10 MB 的文件</string>
+    <string name="analysis_cache_files">缓存文件</string>
+    <string name="analysis_cache_files_desc">缓存文件是应用存储的临时文件</string>
+    <string name="analysis_more">更多</string>
+    <string name="analysis_less">收起</string>
+    <string name="analysis_scanning">正在扫描存储…</string>
+    <string name="analysis_failed">无法扫描存储</string>
+    <string name="analysis_no_large_files">没有大于 10 MB 的文件</string>
+    <string name="analysis_no_cache">未发现缓存文件</string>
+    <string name="analysis_clear">清除</string>
+    <string name="analysis_cleared">已清除 %1$s 缓存</string>
+    <string name="unknown">未知</string>
+
+    <!-- Media categories (Images / Audio / Videos) -->
+    <string name="media_title_images">图像</string>
+    <string name="media_title_audio">音频</string>
+    <string name="media_title_videos">视频</string>
+    <string name="media_no_images">未找到图片</string>
+    <string name="media_no_audio">未找到音频文件</string>
+    <string name="media_no_videos">未找到视频</string>
+    <string name="media_empty_bucket">此文件夹没有项目</string>
+    <string name="media_search_hint">搜索</string>
+    <string name="media_bucket_title">%1$s (%2$d)</string>
+    <string name="media_open_failed">没有可打开此文件的应用</string>
+
+    <!-- Settings -->
+    <string name="settings">设置</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_theme_light_desc">明亮背景，深色文字</string>
+    <string name="settings_theme_dark_desc">适合暗光环境的深色配色</string>
+    <string name="settings_theme_note">主题只会在你于此选择时切换，不会自动跟随系统。</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_version">版本 %1$s</string>
+    <string name="settings_made_by">Made by Nighter</string>
+    <string name="settings_privacy">所有内容仅保存在本机，不联网、不统计。</string>
+
+    <!-- Built-in players -->
+    <string name="player_video_title">视频</string>
+    <string name="player_video_error">无法播放此视频</string>
+    <string name="player_brightness">亮度</string>
+    <string name="player_volume">音量</string>
+    <string name="player_now_playing">正在播放</string>
+    <string name="player_nothing_playing">当前没有播放内容</string>
+    <string name="player_play">播放</string>
+    <string name="player_pause">暂停</string>
+    <string name="player_replay">重播</string>
+    <string name="player_previous">上一首</string>
+    <string name="player_next">下一首</string>
+    <string name="player_shuffle">随机播放</string>
+    <string name="player_repeat">循环播放</string>
+    <string name="player_back">返回</string>
+    <string name="player_rotate">旋转屏幕</string>
+    <string name="player_unknown_artist">未知艺术家</string>
+    <string name="player_unknown_title">未知标题</string>
+</resources>

@@ -1,0 +1,245 @@
+package com.local.filemanager.data
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+
+/** Whether the clipboard holds items to copy or to move. */
+enum class ClipboardMode { Copy, Cut }
+
+data class FileClipboardState(
+  val mode: ClipboardMode? = null,
+  val paths: List<String> = emptyList(),
+) {
+  val isActive: Boolean get() = mode != null && paths.isNotEmpty()
+  val count: Int get() = paths.size
+}
+
+/**
+ * App-wide copy/cut clipboard. Kept outside the browser ViewModels so items can
+ * be copied in one folder, browsed elsewhere and pasted into another folder.
+ */
+object FileClipboard {
+  private val _state = MutableStateFlow(FileClipboardState())
+  val state: StateFlow<FileClipboardState> = _state.asStateFlow()
+
+  fun copy(paths: Collection<String>) {
+    val list = paths.distinct()
+    _state.value = if (list.isEmpty()) FileClipboardState() else FileClipboardState(ClipboardMode.Copy, list)
+  }
+
+  fun cut(paths: Collection<String>) {
+    val list = paths.distinct()
+    _state.value = if (list.isEmpty()) FileClipboardState() else FileClipboardState(ClipboardMode.Cut, list)
+  }
+
+  fun clear() {
+    _state.value = FileClipboardState()
+  }
+
+  /** Drops [paths] (moved or no longer existing items) from a cut clipboard. */
+  fun remove(paths: Collection<String>) {
+    val gone = paths.toSet()
+    _state.update { current ->
+      if (current.mode != ClipboardMode.Cut || gone.isEmpty()) return@update current
+      val remaining = current.paths.filterNot { it in gone }
+      if (remaining.isEmpty()) FileClipboardState() else current.copy(paths = remaining)
+    }
+  }
+}
+
+enum class PasteIssue { NotFound, IntoItself, PermissionDenied, Failed }
+
+data class PasteFailure(val path: String, val issue: PasteIssue)
+
+data class PasteResult(
+  /** Source paths that were copied/moved successfully. */
+  val completedSources: List<String> = emptyList(),
+  /** Destination paths that were created. */
+  val completedDestinations: List<String> = emptyList(),
+  /** Sources that were skipped because a cut item is already in the target folder. */
+  val unchanged: List<String> = emptyList(),
+  val failed: List<PasteFailure> = emptyList(),
+  val cut: Boolean = false,
+) {
+  val pastedCount: Int get() = completedSources.size
+  val failedCount: Int get() = failed.size
+}
+
+sealed interface RenameResult {
+  data class Success(val file: File) : RenameResult
+  data object Unchanged : RenameResult
+  data object InvalidName : RenameResult
+  data object AlreadyExists : RenameResult
+  data object Failed : RenameResult
+}
+
+/** Pure java.io file helpers behind the browser's copy / cut / paste / rename actions. */
+object FileOperations {
+  private const val BUFFER_SIZE = 64 * 1024
+
+  /** A name is valid when it is non-blank, not "." / "..", has no separators and fits in 255 UTF-8 bytes. */
+  fun isValidName(name: String): Boolean {
+    if (name.isEmpty() || name == "." || name == "..") return false
+    if (name != name.trim()) return false
+    if (name.any { it == '/' || it == '\\' || it == '\u0000' }) return false
+    return name.toByteArray(Charsets.UTF_8).size <= 255
+  }
+
+  /** First free name in [dir] for [sourceName], adding " (1)", " (2)", … before the extension. */
+  fun uniqueDestination(dir: File, sourceName: String, isDirectory: Boolean): File {
+    val direct = File(dir, sourceName)
+    if (!direct.exists()) return direct
+    var index = 1
+    while (true) {
+      val candidate = File(dir, numberedName(sourceName, isDirectory, index))
+      if (!candidate.exists()) return candidate
+      index++
+    }
+  }
+
+  private fun numberedName(name: String, isDirectory: Boolean, index: Int): String {
+    if (isDirectory) return "$name ($index)"
+    val dot = name.lastIndexOf('.')
+    // Leave hidden files without an extension (e.g. ".nomedia") intact.
+    return if (dot > 0) {
+      "${name.substring(0, dot)} ($index)${name.substring(dot)}"
+    } else {
+      "$name ($index)"
+    }
+  }
+
+  /**
+   * Copies [paths] into [destinationDir]. Copies are never destructive: an
+   * existing name in the destination gets a " (1)" suffix. For a cut, items are
+   * moved, items already in [destinationDir] are reported as unchanged, and a
+   * folder can never be moved into itself.
+   */
+  fun paste(paths: List<String>, destinationDir: File, cut: Boolean): PasteResult {
+    val completedSources = ArrayList<String>()
+    val completedDestinations = ArrayList<String>()
+    val unchanged = ArrayList<String>()
+    val failed = ArrayList<PasteFailure>()
+
+    val destDirCanonical = canonicalOrAbsolute(destinationDir)
+    if (!destinationDir.exists() || !destinationDir.isDirectory) {
+      return PasteResult(
+        failed = paths.map { PasteFailure(it, PasteIssue.NotFound) },
+        cut = cut,
+      )
+    }
+
+    for (raw in paths.distinct()) {
+      val source = File(raw)
+      if (!source.exists()) {
+        failed += PasteFailure(raw, PasteIssue.NotFound)
+        continue
+      }
+      val sourceCanonical = canonicalOrAbsolute(source)
+      if (source.isDirectory && isInsideOrSame(destDirCanonical, sourceCanonical)) {
+        failed += PasteFailure(raw, PasteIssue.IntoItself)
+        continue
+      }
+      if (cut && canonicalOrAbsolute(source.parentFile ?: File("/")) == destDirCanonical) {
+        unchanged += raw
+        continue
+      }
+      val target = uniqueDestination(destinationDir, source.name, source.isDirectory)
+      try {
+        if (cut) {
+          if (!moveEntry(source, target)) throw IOException("Could not move ${source.name}")
+        } else {
+          copyEntry(source, target)
+        }
+        completedSources += raw
+        completedDestinations += target.absolutePath
+      } catch (_: SecurityException) {
+        runCatching { target.deleteRecursively() }
+        failed += PasteFailure(raw, PasteIssue.PermissionDenied)
+      } catch (_: Exception) {
+        runCatching { target.deleteRecursively() }
+        failed += PasteFailure(raw, PasteIssue.Failed)
+      }
+    }
+
+    return PasteResult(
+      completedSources = completedSources,
+      completedDestinations = completedDestinations,
+      unchanged = unchanged,
+      failed = failed,
+      cut = cut,
+    )
+  }
+
+  /** Renames [source] inside its own folder. Trimmed input is used. */
+  fun rename(source: File, newName: String): RenameResult {
+    val name = newName.trim()
+    if (name == source.name) return RenameResult.Unchanged
+    if (!isValidName(name)) return RenameResult.InvalidName
+    if (!source.exists()) return RenameResult.Failed
+    val target = File(source.parentFile, name)
+    if (target.exists()) return RenameResult.AlreadyExists
+    return if (source.renameTo(target)) RenameResult.Success(target) else RenameResult.Failed
+  }
+
+  /** Recursively copies [source] to [destination]; [destination] must not exist yet. */
+  fun copyEntry(source: File, destination: File) {
+    if (!source.exists()) throw IOException("Source does not exist")
+    if (source.isDirectory) {
+      if (!destination.mkdirs() && !destination.isDirectory) {
+        throw IOException("Could not create ${destination.name}")
+      }
+      val children = source.listFiles() ?: throw IOException("Could not read ${source.name}")
+      for (child in children) {
+        copyEntry(child, File(destination, child.name))
+      }
+      destination.setLastModified(source.lastModified())
+    } else {
+      FileInputStream(source).use { input ->
+        FileOutputStream(destination).use { output ->
+          val buffer = ByteArray(BUFFER_SIZE)
+          while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            output.write(buffer, 0, read)
+          }
+        }
+      }
+      destination.setLastModified(source.lastModified())
+    }
+  }
+
+  /**
+   * Moves [source] to [destination] with a rename, falling back to
+   * copy-then-delete when the rename fails (e.g. across mount points).
+   */
+  fun moveEntry(source: File, destination: File): Boolean {
+    if (source.renameTo(destination)) return true
+    return try {
+      copyEntry(source, destination)
+      if (source.deleteRecursively()) {
+        true
+      } else {
+        runCatching { destination.deleteRecursively() }
+        false
+      }
+    } catch (_: Exception) {
+      runCatching { destination.deleteRecursively() }
+      false
+    }
+  }
+
+  private fun canonicalOrAbsolute(file: File): File =
+    runCatching { file.canonicalFile }.getOrElse { file.absoluteFile }
+
+  private fun isInsideOrSame(child: File, parent: File): Boolean {
+    val childPath = child.path
+    val parentPath = parent.path
+    return childPath == parentPath || childPath.startsWith(parentPath + File.separator)
+  }
+}

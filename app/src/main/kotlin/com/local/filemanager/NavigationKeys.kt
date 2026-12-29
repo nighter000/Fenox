@@ -1,0 +1,22 @@
+package com.local.filemanager
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+@Serializable data object Home : NavKey
+
+@Serializable data class Browser(val path: String? = null) : NavKey
+
+@Serializable data object Analysis : NavKey
+
+/** Media category grid. [kind] is a [com.local.filemanager.data.MediaKind] name: Image / Audio / Video. */
+@Serializable data class Media(val kind: String) : NavKey
+
+/** Settings: appearance (manual light/dark theme) and about. */
+@Serializable data object Settings : NavKey
+
+/** Built-in video player. [uri] is a content:// or file:// URI; [title] is the display name. */
+@Serializable data class VideoPlayer(val uri: String, val title: String? = null) : NavKey
+
+/** Built-in audio player (plays in the background through PlaybackService). */
+@Serializable data object AudioPlayer : NavKey

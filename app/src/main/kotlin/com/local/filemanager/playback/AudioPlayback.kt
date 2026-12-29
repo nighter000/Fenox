@@ -1,0 +1,237 @@
+package com.local.filemanager.playback
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.core.content.ContextCompat
+import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/** Snapshot of what the background audio service is doing, for the UI to render. */
+data class AudioPlaybackState(
+  val connected: Boolean = false,
+  val hasTrack: Boolean = false,
+  val isPlaying: Boolean = false,
+  val isBuffering: Boolean = false,
+  val positionMs: Long = 0L,
+  val durationMs: Long = 0L,
+  val title: String? = null,
+  val artist: String? = null,
+  val album: String? = null,
+  val artworkUri: String? = null,
+  val shuffle: Boolean = false,
+  val repeatMode: Int = Player.REPEAT_MODE_OFF,
+  val hasNext: Boolean = false,
+  val hasPrevious: Boolean = false,
+  val error: Boolean = false,
+)
+
+/**
+ * App-wide bridge between the Compose UI and [PlaybackService].
+ *
+ * The service owns the real player and queue, so music keeps playing when the
+ * player screen is closed and the app goes to the background. This object only
+ * holds a [MediaController] connection and mirrors the player state into [state].
+ */
+object AudioPlayback {
+  private var appContext: Context? = null
+  private var controller: MediaController? = null
+  private var connecting = false
+  private var pendingQueue: Pair<List<AudioTrack>, Int>? = null
+  private var tickerStarted = false
+
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+  private val _state = MutableStateFlow(AudioPlaybackState())
+  val state: StateFlow<AudioPlaybackState> = _state.asStateFlow()
+
+  private val playerListener = object : Player.Listener {
+    override fun onEvents(player: Player, events: Player.Events) {
+      refresh()
+    }
+
+    override fun onPlayerError(error: PlaybackException) {
+      _state.update { it.copy(error = true, isBuffering = false, isPlaying = false) }
+    }
+  }
+
+  /** Connects to the playback service. Safe to call repeatedly. */
+  fun init(context: Context) {
+    if (appContext == null) {
+      appContext = context.applicationContext
+    }
+    ensureConnected()
+    if (!tickerStarted) {
+      tickerStarted = true
+      scope.launch {
+        while (isActive) {
+          val c = controller
+          if (c != null && c.isPlaying) refresh()
+          delay(300L)
+        }
+      }
+    }
+  }
+
+  private fun ensureConnected() {
+    val context = appContext ?: return
+    if (controller != null || connecting) return
+    connecting = true
+    val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+    val future: ListenableFuture<MediaController> =
+      MediaController.Builder(context, token)
+        .setListener(
+          object : MediaController.Listener {
+            override fun onDisconnected(controller: MediaController) {
+              if (this@AudioPlayback.controller === controller) {
+                this@AudioPlayback.controller = null
+                pendingQueue = null
+                _state.value = AudioPlaybackState()
+              }
+            }
+          }
+        )
+        .buildAsync()
+    future.addListener(
+      {
+        connecting = false
+        try {
+          val c = future.get()
+          controller = c
+          c.addListener(playerListener)
+          _state.update { it.copy(connected = true) }
+          val pending = pendingQueue
+          pendingQueue = null
+          if (pending != null) {
+            startQueue(c, pending.first, pending.second)
+          } else {
+            refresh()
+          }
+        } catch (_: Exception) {
+          _state.update { it.copy(connected = false) }
+        }
+      },
+      ContextCompat.getMainExecutor(context),
+    )
+  }
+
+  /** Replaces the queue with [tracks] and starts playing at [startIndex]. */
+  fun playQueue(tracks: List<AudioTrack>, startIndex: Int) {
+    if (tracks.isEmpty()) return
+    val index = startIndex.coerceIn(0, tracks.lastIndex)
+    init(appContext ?: return)
+    val c = controller
+    if (c != null) {
+      startQueue(c, tracks, index)
+    } else {
+      pendingQueue = tracks to index
+    }
+  }
+
+  private fun startQueue(controller: MediaController, tracks: List<AudioTrack>, startIndex: Int) {
+    val index = startIndex.coerceIn(0, tracks.lastIndex)
+    controller.setMediaItems(tracks.map { it.toPlaybackItem() }, index, 0L)
+    controller.prepare()
+    controller.play()
+    refresh()
+  }
+
+  fun togglePlayPause() {
+    val c = controller ?: return
+    when {
+      c.isPlaying -> c.pause()
+      c.playbackState == Player.STATE_ENDED || c.playbackState == Player.STATE_IDLE -> {
+        c.seekTo(0, 0L)
+        c.prepare()
+        c.play()
+      }
+      else -> c.play()
+    }
+    refresh()
+  }
+
+  /**
+   * Next track. Uses the player's own navigation so shuffle order and
+   * repeat-all wrapping are respected; repeat-one is ignored for manual
+   * skips (it still repeats the track when it ends naturally).
+   */
+  fun skipNext() {
+    val c = controller ?: return
+    if (!c.hasNextMediaItem()) return
+    c.seekToNextMediaItem()
+    refresh()
+  }
+
+  /** Previous track in shuffle/queue order, or restarts the current one when past a few seconds. */
+  fun skipPrevious() {
+    val c = controller ?: return
+    if (c.mediaItemCount == 0) return
+    c.seekToPrevious()
+    refresh()
+  }
+
+  fun seekTo(positionMs: Long) {
+    val c = controller ?: return
+    val duration = _state.value.durationMs
+    val target = if (duration > 0L) positionMs.coerceIn(0L, duration) else positionMs.coerceAtLeast(0L)
+    c.seekTo(target)
+    _state.update { it.copy(positionMs = target) }
+  }
+
+  fun toggleShuffle() {
+    val c = controller ?: return
+    c.shuffleModeEnabled = !c.shuffleModeEnabled
+    refresh()
+  }
+
+  /** Repeat cycles off → all → one → off. */
+  fun cycleRepeat() {
+    val c = controller ?: return
+    c.repeatMode = when (c.repeatMode) {
+      Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+      Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+      else -> Player.REPEAT_MODE_OFF
+    }
+    refresh()
+  }
+
+  /** Copies the controller's current state into [state]. Must run on the main thread. */
+  private fun refresh() {
+    val c = controller ?: return
+    val count = c.mediaItemCount
+    val metadata = c.currentMediaItem?.mediaMetadata
+    val duration = c.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
+    _state.update {
+      AudioPlaybackState(
+        connected = true,
+        hasTrack = count > 0 && c.currentMediaItem != null,
+        isPlaying = c.isPlaying,
+        isBuffering = c.playbackState == Player.STATE_BUFFERING,
+        positionMs = c.currentPosition.coerceAtLeast(0L),
+        durationMs = duration,
+        title = metadata?.title?.toString()?.takeIf { t -> t.isNotBlank() },
+        artist = metadata?.artist?.toString()?.takeIf { a -> a.isNotBlank() },
+        album = metadata?.albumTitle?.toString()?.takeIf { a -> a.isNotBlank() },
+        artworkUri = metadata?.artworkUri?.toString(),
+        shuffle = c.shuffleModeEnabled,
+        repeatMode = c.repeatMode,
+        hasNext = count > 0 && c.hasNextMediaItem(),
+        hasPrevious = count > 0 && c.hasPreviousMediaItem(),
+        error = c.playerError != null,
+      )
+    }
+  }
+}

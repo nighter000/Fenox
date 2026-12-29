@@ -1,0 +1,183 @@
+package com.local.filemanager.ui.player
+
+import android.content.Context
+import android.view.SurfaceView
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+data class VideoPlayerUiState(
+  val isPlaying: Boolean = false,
+  val isBuffering: Boolean = true,
+  val hasEnded: Boolean = false,
+  val positionMs: Long = 0L,
+  val durationMs: Long = 0L,
+  /** Width / height of the video stream, used to fit the surface without stretching. */
+  val videoAspect: Float = 16f / 9f,
+  val error: Boolean = false,
+  val errorDetail: String? = null,
+  val volume: Float = 1f,
+)
+
+/** Owns the ExoPlayer instance for one built-in video playback screen. */
+class VideoPlayerViewModel(
+  context: Context,
+  uri: String,
+  val title: String?,
+) : ViewModel() {
+
+  private val player: ExoPlayer = ExoPlayer.Builder(context.applicationContext).build()
+  private val _state = MutableStateFlow(VideoPlayerUiState())
+  val state: StateFlow<VideoPlayerUiState> = _state.asStateFlow()
+
+  private var ticker: Job? = null
+
+  init {
+    val audioAttributes = AudioAttributes.Builder()
+      .setUsage(C.USAGE_MEDIA)
+      .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+      .build()
+    player.setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
+    player.setHandleAudioBecomingNoisy(true)
+    player.addListener(object : Player.Listener {
+      override fun onIsPlayingChanged(isPlaying: Boolean) {
+        refresh()
+        syncTicker()
+      }
+
+      override fun onPlaybackStateChanged(playbackState: Int) {
+        refresh()
+        syncTicker()
+      }
+
+      override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        refresh()
+      }
+
+      override fun onVideoSizeChanged(videoSize: VideoSize) {
+        if (videoSize.width > 0 && videoSize.height > 0) {
+          val ratio = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+          if (ratio.isFinite() && ratio > 0f) {
+            _state.update { it.copy(videoAspect = ratio) }
+          }
+        }
+      }
+
+      override fun onPlayerError(error: PlaybackException) {
+        _state.update {
+          it.copy(
+            error = true,
+            errorDetail = error.errorCodeName + (error.cause?.message?.let { m -> " · $m" } ?: ""),
+            isBuffering = false,
+            isPlaying = false,
+          )
+        }
+      }
+    })
+    player.setMediaItem(MediaItem.fromUri(uri))
+    player.prepare()
+    player.playWhenReady = true
+    refresh()
+  }
+
+  fun attachSurface(view: SurfaceView) {
+    player.setVideoSurfaceView(view)
+  }
+
+  fun detachSurface(view: SurfaceView) {
+    player.clearVideoSurfaceView(view)
+  }
+
+  fun togglePlayPause() {
+    if (_state.value.error) return
+    when {
+      _state.value.hasEnded -> {
+        player.seekTo(0L)
+        player.play()
+      }
+      player.isPlaying -> player.pause()
+      player.playbackState == Player.STATE_IDLE -> {
+        player.prepare()
+        player.play()
+      }
+      else -> player.play()
+    }
+  }
+
+  fun replay() {
+    if (_state.value.error) return
+    player.seekTo(0L)
+    player.play()
+  }
+
+  /** Pauses when the app leaves the foreground. */
+  fun pause() {
+    if (player.isPlaying) player.pause()
+  }
+
+  fun seekTo(positionMs: Long) {
+    val duration = _state.value.durationMs
+    val target = if (duration > 0L) positionMs.coerceIn(0L, duration) else positionMs.coerceAtLeast(0L)
+    player.seekTo(target)
+    _state.update { it.copy(positionMs = target) }
+  }
+
+  fun seekBy(deltaMs: Long) {
+    val current = player.currentPosition.takeIf { it >= 0L } ?: _state.value.positionMs
+    seekTo(current + deltaMs)
+  }
+
+  fun setVolume(volume: Float) {
+    val clamped = volume.coerceIn(0f, 1f)
+    player.volume = clamped
+    _state.update { it.copy(volume = clamped) }
+  }
+
+  private fun refresh() {
+    val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: _state.value.durationMs
+    _state.update { current ->
+      current.copy(
+        isPlaying = player.isPlaying,
+        isBuffering = !current.error && player.playbackState == Player.STATE_BUFFERING,
+        hasEnded = player.playbackState == Player.STATE_ENDED,
+        positionMs = player.currentPosition.coerceAtLeast(0L),
+        durationMs = duration,
+      )
+    }
+  }
+
+  private fun syncTicker() {
+    if (player.isPlaying) {
+      if (ticker?.isActive == true) return
+      ticker = viewModelScope.launch {
+        while (isActive) {
+          refresh()
+          delay(250L)
+        }
+      }
+    } else {
+      ticker?.cancel()
+      ticker = null
+    }
+  }
+
+  override fun onCleared() {
+    ticker?.cancel()
+    player.release()
+    super.onCleared()
+  }
+}
