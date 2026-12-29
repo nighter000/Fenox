@@ -6,7 +6,7 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.provider.Settings
-import android.view.SurfaceView
+import android.view.TextureView
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -180,8 +180,9 @@ fun VideoPlayerScreen(
       }
       AndroidView(
         factory = { ctx ->
-          SurfaceView(ctx).apply {
-            setBackgroundColor(android.graphics.Color.BLACK)
+          TextureView(ctx).apply {
+            // Do NOT set a background color on the video view (and use TextureView
+            // so video renders inside Compose's layer without SurfaceView hole-punch glitches).
             viewModel.attachSurface(this)
           }
         },

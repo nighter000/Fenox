@@ -1,7 +1,7 @@
 package com.local.filemanager.ui.player
 
 import android.content.Context
-import android.view.SurfaceView
+import android.view.TextureView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.AudioAttributes
@@ -94,12 +94,12 @@ class VideoPlayerViewModel(
     refresh()
   }
 
-  fun attachSurface(view: SurfaceView) {
-    player.setVideoSurfaceView(view)
+  fun attachSurface(view: TextureView) {
+    player.setVideoTextureView(view)
   }
 
-  fun detachSurface(view: SurfaceView) {
-    player.clearVideoSurfaceView(view)
+  fun detachSurface(view: TextureView) {
+    player.clearVideoTextureView(view)
   }
 
   fun togglePlayPause() {
