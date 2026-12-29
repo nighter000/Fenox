@@ -146,6 +146,128 @@ fun OpenWithGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Ca
   }
 }
 
+@Composable
+fun DeleteGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(24.dp)) {
+  opFrame24 {
+    val stroke = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    // Lid with a small handle.
+    drawLine(tint, Offset(4.4f, 6.8f), Offset(19.6f, 6.8f), strokeWidth = 1.9f, cap = StrokeCap.Round)
+    drawLine(tint, Offset(9.4f, 6.6f), Offset(9.4f, 4.6f), strokeWidth = 1.8f, cap = StrokeCap.Round)
+    drawLine(tint, Offset(9.4f, 4.6f), Offset(14.6f, 4.6f), strokeWidth = 1.8f, cap = StrokeCap.Round)
+    drawLine(tint, Offset(14.6f, 4.6f), Offset(14.6f, 6.6f), strokeWidth = 1.8f, cap = StrokeCap.Round)
+    // Bin body.
+    val body = Path().apply {
+      moveTo(6.4f, 7.2f)
+      lineTo(7.4f, 19.6f)
+      quadraticTo(7.5f, 20.8f, 8.8f, 20.8f)
+      lineTo(15.2f, 20.8f)
+      quadraticTo(16.5f, 20.8f, 16.6f, 19.6f)
+      lineTo(17.6f, 7.2f)
+    }
+    drawPath(body, tint, style = stroke)
+    // Ribs.
+    drawLine(tint, Offset(10.2f, 10.6f), Offset(10.4f, 17.2f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+    drawLine(tint, Offset(13.8f, 10.6f), Offset(13.6f, 17.2f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+  }
+}
+
+@Composable
+fun BookmarkGlyph(
+  modifier: Modifier = Modifier,
+  tint: Color = Color.White,
+  filled: Boolean = false,
+) = Canvas(modifier.size(24.dp)) {
+  opFrame24 {
+    val ribbon = Path().apply {
+      moveTo(6.4f, 4.6f)
+      quadraticTo(6.4f, 3.4f, 7.6f, 3.4f)
+      lineTo(16.4f, 3.4f)
+      quadraticTo(17.6f, 3.4f, 17.6f, 4.6f)
+      lineTo(17.6f, 20.4f)
+      lineTo(12f, 16.2f)
+      lineTo(6.4f, 20.4f)
+      close()
+    }
+    if (filled) {
+      drawPath(ribbon, tint)
+    } else {
+      drawPath(ribbon, tint, style = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+  }
+}
+
+@Composable
+fun CompressGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(24.dp)) {
+  opFrame24 {
+    val stroke = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    // Archive box.
+    drawRoundRect(
+      color = tint,
+      topLeft = Offset(4.2f, 7.2f),
+      size = Size(15.6f, 13.2f),
+      cornerRadius = opCorner(2.2f),
+      style = stroke,
+    )
+    // Lid.
+    drawRoundRect(
+      color = tint,
+      topLeft = Offset(3.2f, 3.8f),
+      size = Size(17.6f, 4.6f),
+      cornerRadius = opCorner(1.6f),
+      style = stroke,
+    )
+    // Zipper ticks down the middle.
+    drawLine(tint, Offset(12f, 10.4f), Offset(12f, 11.6f), strokeWidth = 1.7f, cap = StrokeCap.Round)
+    drawLine(tint, Offset(10.4f, 13.2f), Offset(13.6f, 13.2f), strokeWidth = 1.7f, cap = StrokeCap.Round)
+    drawLine(tint, Offset(12f, 14.8f), Offset(12f, 16.4f), strokeWidth = 1.7f, cap = StrokeCap.Round)
+  }
+}
+
+@Composable
+fun InfoGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(24.dp)) {
+  opFrame24 {
+    val stroke = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    drawCircle(tint, radius = 8.4f, center = Offset(12f, 12f), style = stroke)
+    drawCircle(tint, radius = 1.15f, center = Offset(12f, 8.0f))
+    drawLine(tint, Offset(12f, 11.0f), Offset(12f, 16.4f), strokeWidth = 1.9f, cap = StrokeCap.Round)
+  }
+}
+
+@Composable
+fun SettingsGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(24.dp)) {
+  opFrame24 {
+    val stroke = Stroke(width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val center = Offset(12f, 12f)
+    // Eight teeth around the cog.
+    for (i in 0 until 8) {
+      val angle = Math.toRadians((i * 45).toDouble())
+      val cos = kotlin.math.cos(angle).toFloat()
+      val sin = kotlin.math.sin(angle).toFloat()
+      drawLine(
+        tint,
+        Offset(center.x + cos * 6.4f, center.y + sin * 6.4f),
+        Offset(center.x + cos * 9.0f, center.y + sin * 9.0f),
+        strokeWidth = 2.1f,
+        cap = StrokeCap.Round,
+      )
+    }
+    drawCircle(tint, radius = 5.6f, center = center, style = stroke)
+    drawCircle(tint, radius = 2.1f, center = center, style = stroke)
+  }
+}
+
+@Composable
+fun CheckGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(24.dp)) {
+  opFrame24 {
+    val check = Path().apply {
+      moveTo(4.8f, 12.6f)
+      lineTo(9.8f, 17.4f)
+      lineTo(19.4f, 6.8f)
+    }
+    drawPath(check, tint, style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+  }
+}
+
 /** Round checkbox shown on the right side of browser rows while selecting items. */
 @Composable
 fun SelectionCheckGlyph(selected: Boolean, modifier: Modifier = Modifier.size(22.dp)) {

@@ -177,7 +177,7 @@ class StorageAnalyzer(private val context: Context) {
     val ownLabel = try {
       context.applicationInfo.loadLabel(pm).toString()
     } catch (_: Exception) {
-      "File Manager+"
+      "Fenox"
     }
     result += CacheEntry(
       appName = ownLabel,

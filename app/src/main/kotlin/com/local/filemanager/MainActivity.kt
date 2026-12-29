@@ -1,5 +1,8 @@
 package com.local.filemanager
 
+import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,18 +12,30 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.local.filemanager.data.AppLanguage
 import com.local.filemanager.data.SettingsStore
 import com.local.filemanager.data.ThemeMode
 import com.local.filemanager.playback.AudioPlayback
 import com.local.filemanager.ui.theme.FileManagerTheme
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+  /** Language this activity instance was attached with; a new choice recreates the activity. */
+  private var attachedLanguage = AppLanguage.System
+
+  override fun attachBaseContext(newBase: Context) {
+    attachedLanguage = SettingsStore.readAppLanguage(newBase)
+    super.attachBaseContext(attachedLanguage.localizedContext(newBase))
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    Locale.setDefault(attachedLanguage.defaultLocale())
 
     // Dark status bar area with light icons; the dark app bar draws behind it.
     enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
@@ -30,7 +45,13 @@ class MainActivity : ComponentActivity() {
     AudioPlayback.init(applicationContext)
     setContent {
       val themeMode by settings.themeMode.collectAsStateWithLifecycle()
+      val appLanguage by settings.appLanguage.collectAsStateWithLifecycle()
       val darkTheme = themeMode == ThemeMode.Dark
+
+      // Language is applied in attachBaseContext, so a new choice rebuilds the activity.
+      LaunchedEffect(appLanguage) {
+        if (appLanguage != attachedLanguage) recreate()
+      }
 
       // System bars follow the user's theme choice (never the system dark mode).
       SideEffect {
@@ -52,3 +73,15 @@ class MainActivity : ComponentActivity() {
     }
   }
 }
+
+/** Wraps [this] context with the chosen language; [AppLanguage.System] keeps the device language. */
+private fun AppLanguage.localizedContext(base: Context): Context {
+  val tag = languageTag ?: return base
+  val configuration = Configuration(base.resources.configuration)
+  configuration.setLocale(Locale.forLanguageTag(tag))
+  return base.createConfigurationContext(configuration)
+}
+
+/** Locale for dates and numbers: the chosen language, or the device language for System. */
+private fun AppLanguage.defaultLocale(): Locale =
+  languageTag?.let(Locale::forLanguageTag) ?: Resources.getSystem().configuration.locales[0]

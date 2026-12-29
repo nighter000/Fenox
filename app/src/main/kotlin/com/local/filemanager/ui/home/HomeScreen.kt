@@ -21,10 +21,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items as lazyRowItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -66,9 +69,11 @@ import com.local.filemanager.data.StorageInfo
 import com.local.filemanager.data.formatSize
 import com.local.filemanager.ui.icons.AppsIcon
 import com.local.filemanager.ui.icons.AudioIcon
+import com.local.filemanager.ui.icons.CloseGlyph
 import com.local.filemanager.ui.icons.CloudIcon
 import com.local.filemanager.ui.icons.DocumentsIcon
 import com.local.filemanager.ui.icons.DownloadIcon
+import com.local.filemanager.ui.icons.FolderRowIcon
 import com.local.filemanager.ui.icons.ImagesIcon
 import com.local.filemanager.ui.icons.MenuGlyph
 import com.local.filemanager.ui.icons.MoreGlyph
@@ -91,6 +96,7 @@ import com.local.filemanager.ui.theme.FmWarnCardBg
 import com.local.filemanager.ui.theme.FmWarnCardBorder
 import com.local.filemanager.ui.theme.FmWarnTitle
 import kotlinx.coroutines.launch
+import java.io.File
 
 enum class HomeCategory {
   InternalStorage,
@@ -130,6 +136,9 @@ fun HomeScreen(
   onOpenMedia: (MediaKind) -> Unit,
   onOpenSettings: () -> Unit,
   viewModel: HomeViewModel,
+  bookmarks: List<String> = emptyList(),
+  onOpenBookmark: (String) -> Unit = {},
+  onRemoveBookmark: (String) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
@@ -165,6 +174,9 @@ fun HomeScreen(
     stats = stats,
     hasAccess = hasAccess,
     snackbarHostState = snackbarHostState,
+    bookmarks = bookmarks,
+    onOpenBookmark = onOpenBookmark,
+    onRemoveBookmark = onRemoveBookmark,
     modifier = modifier,
     onRefresh = { viewModel.refresh() },
     onOpenSettings = onOpenSettings,
@@ -207,6 +219,9 @@ internal fun HomeContent(
   onGrantAccess: () -> Unit,
   onRefresh: () -> Unit,
   onOpenSettings: () -> Unit,
+  bookmarks: List<String> = emptyList(),
+  onOpenBookmark: (String) -> Unit = {},
+  onRemoveBookmark: (String) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   var menuExpanded by remember { mutableStateOf(false) }
@@ -273,6 +288,15 @@ internal fun HomeContent(
           PermissionCard(onGrantAccess = onGrantAccess)
         }
       }
+      if (bookmarks.isNotEmpty()) {
+        item(span = { GridItemSpan(maxLineSpan) }, key = "bookmarks") {
+          BookmarksRow(
+            bookmarks = bookmarks,
+            onOpenBookmark = onOpenBookmark,
+            onRemoveBookmark = onRemoveBookmark,
+          )
+        }
+      }
       items(HomeCategory.entries.toList(), key = { it.name }) { category ->
         CategoryTile(
           label = stringResource(labelRes(category)),
@@ -280,6 +304,77 @@ internal fun HomeContent(
           icon = { CategoryIcon(category) },
           onClick = { onTileClick(category) },
         )
+      }
+    }
+  }
+}
+
+@Composable
+private fun BookmarksRow(
+  bookmarks: List<String>,
+  onOpenBookmark: (String) -> Unit,
+  onRemoveBookmark: (String) -> Unit,
+) {
+  Column {
+    Text(
+      text = stringResource(R.string.bookmarks).uppercase(),
+      fontSize = 12.sp,
+      fontWeight = FontWeight.Bold,
+      letterSpacing = 0.8.sp,
+      color = FmTextSecondary,
+      modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+    )
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      lazyRowItems(bookmarks, key = { it }) { path ->
+        BookmarkCard(
+          path = path,
+          onClick = { onOpenBookmark(path) },
+          onRemove = { onRemoveBookmark(path) },
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun BookmarkCard(
+  path: String,
+  onClick: () -> Unit,
+  onRemove: () -> Unit,
+) {
+  val rootPath = remember { Environment.getExternalStorageDirectory().absolutePath }
+  val displayName = File(path).name.ifEmpty { stringResource(R.string.internal_storage) }
+  val relativePath = path.removePrefix(rootPath).ifEmpty { "/" }
+  Surface(
+    onClick = onClick,
+    shape = RoundedCornerShape(3.dp),
+    color = FmCardBg,
+    border = BorderStroke(1.dp, FmTileBorder),
+  ) {
+    Row(
+      modifier = Modifier.padding(start = 8.dp, end = 2.dp, top = 5.dp, bottom = 5.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      FolderRowIcon(modifier = Modifier.size(26.dp))
+      Spacer(Modifier.width(6.dp))
+      Column(modifier = Modifier.widthIn(max = 190.dp)) {
+        Text(
+          text = displayName,
+          fontSize = 13.5.sp,
+          color = FmTextPrimary,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          text = relativePath,
+          fontSize = 11.sp,
+          color = FmTextSecondary,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+      IconButton(onClick = onRemove, modifier = Modifier.size(30.dp)) {
+        CloseGlyph(modifier = Modifier.size(15.dp), tint = FmTextSecondary)
       }
     }
   }
@@ -424,6 +519,9 @@ fun HomeScreenPreview() {
       ),
       hasAccess = true,
       snackbarHostState = remember { SnackbarHostState() },
+      bookmarks = listOf("/storage/emulated/0/Download", "/storage/emulated/0/DCIM/Camera"),
+      onOpenBookmark = {},
+      onRemoveBookmark = {},
       onTileClick = {},
       onGrantAccess = {},
       onRefresh = {},

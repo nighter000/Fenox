@@ -43,7 +43,7 @@ data class FileEntry(
   val itemCount: Int = 0,
 )
 
-/** Formats a byte count like File Manager+ does: "0 B", "2.6 MB", "32 GB". */
+/** Formats a byte count compactly: "0 B", "2.6 MB", "32 GB". */
 fun formatSize(bytes: Long): String {
   if (bytes <= 0L) return "0 B"
   val units = arrayOf("B", "KB", "MB", "GB", "TB")

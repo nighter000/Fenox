@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,9 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -40,8 +44,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.filemanager.R
+import com.local.filemanager.data.AppLanguage
 import com.local.filemanager.data.ThemeMode
+import com.local.filemanager.data.TransitionMode
 import com.local.filemanager.ui.icons.BackArrowGlyph
+import com.local.filemanager.ui.icons.ChevronRightGlyph
 import com.local.filemanager.ui.theme.FileManagerTheme
 import com.local.filemanager.ui.theme.FmAppBar
 import com.local.filemanager.ui.theme.FmAppBarContent
@@ -57,7 +64,11 @@ import com.local.filemanager.ui.theme.FmTileBorder
 @Composable
 fun SettingsScreen(
   themeMode: ThemeMode,
+  transitionMode: TransitionMode,
+  appLanguage: AppLanguage,
   onSelectTheme: (ThemeMode) -> Unit,
+  onSelectTransition: (TransitionMode) -> Unit,
+  onOpenLanguages: () -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -65,13 +76,17 @@ fun SettingsScreen(
   val versionName = remember {
     runCatching {
       context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }.getOrNull() ?: "1.0"
+    }.getOrNull() ?: "1.1"
   }
 
   SettingsContent(
     themeMode = themeMode,
+    transitionMode = transitionMode,
+    appLanguage = appLanguage,
     versionName = versionName,
     onSelectTheme = onSelectTheme,
+    onSelectTransition = onSelectTransition,
+    onOpenLanguages = onOpenLanguages,
     onBack = onBack,
     modifier = modifier,
   )
@@ -81,8 +96,12 @@ fun SettingsScreen(
 @Composable
 internal fun SettingsContent(
   themeMode: ThemeMode,
+  transitionMode: TransitionMode,
+  appLanguage: AppLanguage,
   versionName: String,
   onSelectTheme: (ThemeMode) -> Unit,
+  onSelectTransition: (TransitionMode) -> Unit,
+  onOpenLanguages: () -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -152,6 +171,77 @@ internal fun SettingsContent(
 
       Spacer(Modifier.height(6.dp))
 
+      SectionLabel(stringResource(R.string.settings_transitions))
+      Surface(
+        shape = RoundedCornerShape(3.dp),
+        color = FmCardBg,
+        border = BorderStroke(1.dp, FmTileBorder),
+      ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          TransitionRow(
+            mode = TransitionMode.Fade,
+            selected = transitionMode == TransitionMode.Fade,
+            title = stringResource(R.string.settings_transition_fade),
+            subtitle = stringResource(R.string.settings_transition_fade_desc),
+            onClick = { onSelectTransition(TransitionMode.Fade) },
+          )
+          HorizontalDivider(color = FmDivider, modifier = Modifier.padding(start = 66.dp))
+          TransitionRow(
+            mode = TransitionMode.Instant,
+            selected = transitionMode == TransitionMode.Instant,
+            title = stringResource(R.string.settings_transition_instant),
+            subtitle = stringResource(R.string.settings_transition_instant_desc),
+            onClick = { onSelectTransition(TransitionMode.Instant) },
+          )
+        }
+      }
+      Text(
+        text = stringResource(R.string.settings_transition_note),
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        color = FmTextSecondary,
+        modifier = Modifier.padding(horizontal = 4.dp),
+      )
+
+      Spacer(Modifier.height(6.dp))
+
+      SectionLabel(stringResource(R.string.settings_language))
+      Surface(
+        shape = RoundedCornerShape(3.dp),
+        color = FmCardBg,
+        border = BorderStroke(1.dp, FmTileBorder),
+      ) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenLanguages)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          LanguageSwatch(AppLanguage.System)
+          Spacer(Modifier.width(12.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.settings_languages_and_input),
+              fontSize = 16.sp,
+              fontWeight = FontWeight.Normal,
+              color = FmTextPrimary,
+            )
+            Spacer(Modifier.height(1.dp))
+            Text(
+              text = stringResource(appLanguage.labelRes()),
+              fontSize = 12.5.sp,
+              lineHeight = 16.sp,
+              color = FmTextSecondary,
+            )
+          }
+          Spacer(Modifier.width(10.dp))
+          ChevronRightGlyph(tint = FmTextSecondary)
+        }
+      }
+
+      Spacer(Modifier.height(6.dp))
+
       SectionLabel(stringResource(R.string.settings_about))
       Surface(
         shape = RoundedCornerShape(3.dp),
@@ -195,7 +285,7 @@ internal fun SettingsContent(
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+internal fun SectionLabel(text: String) {
   Text(
     text = text.uppercase(),
     fontSize = 12.sp,
@@ -240,6 +330,146 @@ private fun ThemeRow(
     }
     Spacer(Modifier.width(10.dp))
     RadioMark(selected = selected)
+  }
+}
+
+@Composable
+private fun TransitionRow(
+  mode: TransitionMode,
+  selected: Boolean,
+  title: String,
+  subtitle: String,
+  onClick: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .padding(horizontal = 14.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    TransitionSwatch(mode)
+    Spacer(Modifier.width(12.dp))
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = title,
+        fontSize = 16.sp,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        color = FmTextPrimary,
+      )
+      Spacer(Modifier.height(1.dp))
+      Text(
+        text = subtitle,
+        fontSize = 12.5.sp,
+        lineHeight = 16.sp,
+        color = FmTextSecondary,
+      )
+    }
+    Spacer(Modifier.width(10.dp))
+    RadioMark(selected = selected)
+  }
+}
+
+internal fun AppLanguage.labelRes(): Int = when (this) {
+  AppLanguage.System -> R.string.language_system
+  AppLanguage.English -> R.string.language_english
+  AppLanguage.SimplifiedChinese -> R.string.language_chinese
+  AppLanguage.Romanian -> R.string.language_romanian
+  AppLanguage.Russian -> R.string.language_russian
+}
+
+/** Small badge with a globe for "System default" or the language's short code. */
+@Composable
+internal fun LanguageSwatch(language: AppLanguage) {
+  val border = FmChipBorder
+  val accent = FmTeal
+  Box(
+    modifier = Modifier
+      .size(34.dp, 38.dp)
+      .drawBehind {
+        drawRoundRect(
+          color = border,
+          size = size,
+          cornerRadius = CornerRadius(size.width * 0.2f, size.width * 0.2f),
+          style = Stroke(width = 1.dp.toPx()),
+        )
+      },
+    contentAlignment = Alignment.Center,
+  ) {
+    when (language) {
+      AppLanguage.System -> Canvas(modifier = Modifier.size(20.dp)) {
+        val r = size.minDimension * 0.42f
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val stroke = Stroke(width = 1.4.dp.toPx())
+        drawCircle(color = accent, radius = r, center = center, style = stroke)
+        drawLine(
+          color = accent,
+          start = Offset(center.x - r, center.y),
+          end = Offset(center.x + r, center.y),
+          strokeWidth = 1.3.dp.toPx(),
+        )
+        drawOval(
+          color = accent,
+          topLeft = Offset(center.x - r * 0.52f, center.y - r),
+          size = Size(r * 1.04f, r * 2f),
+          style = stroke,
+        )
+      }
+      AppLanguage.English -> Text("EN", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = accent)
+      AppLanguage.SimplifiedChinese -> Text("文", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = accent)
+      AppLanguage.Romanian -> Text("RO", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = accent)
+      AppLanguage.Russian -> Text("RU", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = accent)
+    }
+  }
+}
+
+/** Tiny preview of the screen transition: layered fading cards or a bolt for instant. */
+@Composable
+private fun TransitionSwatch(mode: TransitionMode) {
+  val border = FmChipBorder
+  val accent = FmTeal
+  Canvas(modifier = Modifier.size(34.dp, 38.dp)) {
+    val w = size.width
+    val h = size.height
+    val radius = w * 0.2f
+    if (mode == TransitionMode.Fade) {
+      val card = CornerRadius(4.5f, 4.5f)
+      drawRoundRect(
+        color = accent.copy(alpha = 0.2f),
+        topLeft = Offset(w * 0.13f, h * 0.12f),
+        size = Size(w * 0.54f, h * 0.64f),
+        cornerRadius = card,
+      )
+      drawRoundRect(
+        color = accent.copy(alpha = 0.5f),
+        topLeft = Offset(w * 0.24f, h * 0.2f),
+        size = Size(w * 0.54f, h * 0.64f),
+        cornerRadius = card,
+      )
+      drawRoundRect(
+        color = accent,
+        topLeft = Offset(w * 0.35f, h * 0.28f),
+        size = Size(w * 0.52f, h * 0.6f),
+        cornerRadius = card,
+      )
+    } else {
+      val bolt = Path().apply {
+        moveTo(w * 0.56f, h * 0.18f)
+        lineTo(w * 0.29f, h * 0.54f)
+        lineTo(w * 0.47f, h * 0.54f)
+        lineTo(w * 0.42f, h * 0.82f)
+        lineTo(w * 0.71f, h * 0.44f)
+        lineTo(w * 0.52f, h * 0.44f)
+        close()
+      }
+      drawPath(bolt, accent)
+    }
+    drawRoundRect(
+      color = border,
+      size = Size(w, h),
+      cornerRadius = CornerRadius(radius, radius),
+      style = Stroke(width = 1.dp.toPx()),
+    )
   }
 }
 
@@ -298,7 +528,7 @@ private fun ThemeSwatch(mode: ThemeMode) {
 }
 
 @Composable
-private fun RadioMark(selected: Boolean) {
+internal fun RadioMark(selected: Boolean) {
   val accent = FmTeal
   val idle = FmChipBorder
   Canvas(modifier = Modifier.size(22.dp)) {
@@ -316,27 +546,35 @@ private fun RadioMark(selected: Boolean) {
   }
 }
 
-@Preview(showBackground = true, widthDp = 360, heightDp = 660)
+@Preview(showBackground = true, widthDp = 360, heightDp = 900)
 @Composable
 fun SettingsScreenPreview() {
   FileManagerTheme {
     SettingsContent(
       themeMode = ThemeMode.Light,
-      versionName = "1.0",
+      transitionMode = TransitionMode.Fade,
+      appLanguage = AppLanguage.System,
+      versionName = "1.1",
       onSelectTheme = {},
+      onSelectTransition = {},
+      onOpenLanguages = {},
       onBack = {},
     )
   }
 }
 
-@Preview(showBackground = true, widthDp = 360, heightDp = 660)
+@Preview(showBackground = true, widthDp = 360, heightDp = 900)
 @Composable
 fun SettingsScreenDarkPreview() {
   FileManagerTheme(darkTheme = true) {
     SettingsContent(
       themeMode = ThemeMode.Dark,
-      versionName = "1.0",
+      transitionMode = TransitionMode.Instant,
+      appLanguage = AppLanguage.Romanian,
+      versionName = "1.1",
       onSelectTheme = {},
+      onSelectTransition = {},
+      onOpenLanguages = {},
       onBack = {},
     )
   }

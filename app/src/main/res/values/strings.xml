@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">File Manager+</string>
+    <string name="app_name">Fenox</string>
 
     <!-- Home -->
     <string name="menu">Menu</string>
@@ -34,7 +34,7 @@
 
     <!-- Permissions -->
     <string name="permission_title">Storage access needed</string>
-    <string name="permission_body">To browse all files on this device, allow \"All files access\" for File Manager+.</string>
+    <string name="permission_body">To browse all files on this device, allow \"All files access\" for Fenox.</string>
     <string name="permission_grant">Grant access</string>
     <string name="permission_granted">Storage access granted</string>
     <string name="permission_denied">Storage access is required to browse files.</string>
@@ -59,6 +59,16 @@
     <string name="action_rename">Rename</string>
     <string name="action_share">Share</string>
     <string name="action_open_with">Open with</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_more">More</string>
+    <string name="action_quick_share">Quick Share</string>
+    <string name="action_add_bookmark">Add Bookmark</string>
+    <string name="action_remove_bookmark">Remove Bookmark</string>
+    <string name="action_compress">Compress</string>
+    <string name="action_properties">Properties</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="bookmark_added">Bookmark added</string>
+    <string name="bookmark_removed">Bookmark removed</string>
     <string name="action_paste_here">Paste here</string>
     <string name="action_clear_clipboard">Clear clipboard</string>
     <string name="clipboard_cleared">Clipboard cleared</string>
@@ -98,6 +108,28 @@
     <string name="open_with_title">Open with</string>
     <string name="open_with_failed">No app can open this file</string>
     <string name="share_failed">No app can share this file</string>
+    <string name="delete_title">Delete?</string>
+    <string name="delete_message_single">“%1$s” will be permanently deleted. This can’t be undone.</string>
+    <string name="delete_message_multiple">%1$d items will be permanently deleted. This can’t be undone.</string>
+    <string name="delete_cancel">Cancel</string>
+    <plurals name="deleted_items">
+        <item quantity="one">Deleted %1$d item</item>
+        <item quantity="other">Deleted %1$d items</item>
+    </plurals>
+    <string name="delete_partial_failed">%1$d couldn’t be deleted</string>
+    <string name="delete_error_permission">Storage access denied</string>
+    <string name="delete_error_failed">Couldn’t delete the selected items</string>
+    <string name="compress_done">Compressed to “%1$s”</string>
+    <string name="compress_failed">Couldn’t compress the selected items</string>
+    <string name="properties_type">Type</string>
+    <string name="properties_type_folder">Folder</string>
+    <string name="properties_type_file">File</string>
+    <string name="properties_size">Size</string>
+    <string name="properties_contains">Contains</string>
+    <string name="properties_contains_value">%1$d files · %2$d folders</string>
+    <string name="properties_modified">Modified</string>
+    <string name="properties_path">Path</string>
+    <string name="properties_close">Close</string>
 
     <!-- Sort -->
     <string name="sort_name_asc">Name (A–Z)</string>
@@ -136,6 +168,8 @@
     <string name="media_search_hint">Search</string>
     <string name="media_bucket_title">%1$s (%2$d)</string>
     <string name="media_open_failed">No app can open this file</string>
+    <string name="media_grid_section">Grid</string>
+    <string name="media_grid_columns">%1$d columns</string>
 
     <!-- Settings -->
     <string name="settings">Settings</string>
@@ -145,6 +179,21 @@
     <string name="settings_theme_light_desc">Bright background with dark text</string>
     <string name="settings_theme_dark_desc">Low-light friendly dark colors</string>
     <string name="settings_theme_note">The theme changes only when you pick it here. It never switches automatically.</string>
+    <string name="settings_transitions">Transitions</string>
+    <string name="settings_transition_fade">Faded</string>
+    <string name="settings_transition_instant">Instant</string>
+    <string name="settings_transition_fade_desc">Smooth fade between screens</string>
+    <string name="settings_transition_instant_desc">No animations — uses less CPU on slower devices</string>
+    <string name="settings_transition_note">Instant skips screen animations to reduce CPU usage on lower-end devices.</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_languages_and_input">Languages and input</string>
+    <string name="settings_language_note">The language changes only when you pick it here. System default follows your device language.</string>
+    <string name="language_system">System default</string>
+    <string name="language_system_desc">Follow the device language</string>
+    <string name="language_english">English</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="language_romanian">Română</string>
+    <string name="language_russian">Русский</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_made_by">Made by Nighter</string>

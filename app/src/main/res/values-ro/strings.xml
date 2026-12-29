@@ -1,0 +1,222 @@
+<resources>
+    <string name="app_name">Fenox</string>
+
+    <!-- Home -->
+    <string name="menu">Meniu</string>
+    <string name="more_options">Mai multe opțiuni</string>
+    <string name="search">Caută</string>
+    <string name="sort">Sortează</string>
+    <string name="refresh">Reîmprospătează</string>
+    <string name="rescan">Rescanează</string>
+    <string name="navigate_up">Navighează în sus</string>
+    <string name="home">Acasă</string>
+
+    <string name="cat_internal_storage">Stocare internă</string>
+    <string name="cat_downloads">Descărcări</string>
+    <string name="cat_storage_analysis">Analiză stocare</string>
+    <string name="cat_images">Imagini</string>
+    <string name="cat_audio">Audio</string>
+    <string name="cat_video">Video</string>
+    <string name="cat_documents">Documente</string>
+    <string name="cat_apps">Aplicații</string>
+    <string name="cat_new_files">Fișiere noi</string>
+    <string name="cat_cloud">Cloud</string>
+    <string name="cat_remote_storage">Stocare la distanță</string>
+    <string name="cat_network">Acces la rețea</string>
+    <string name="cat_archives">Arhive</string>
+    <string name="cat_others">Altele</string>
+    <string name="cat_apks">APK-uri</string>
+
+    <string name="storage_usage">%1$s / %2$s</string>
+    <string name="storage_used_percent">%1$d%% utilizat</string>
+    <string name="size_with_count">%1$s (%2$d)</string>
+    <string name="coming_soon">%1$s — în curând</string>
+
+    <!-- Permissions -->
+    <string name="permission_title">Este necesar accesul la stocare</string>
+    <string name="permission_body">Pentru a răsfoi toate fișierele de pe acest dispozitiv, permite „Acces la toate fișierele” pentru Fenox.</string>
+    <string name="permission_grant">Acordă accesul</string>
+    <string name="permission_granted">Acces la stocare acordat</string>
+    <string name="permission_denied">Accesul la stocare este necesar pentru a răsfoi fișierele.</string>
+
+    <!-- Browser -->
+    <plurals name="items_count">
+        <item quantity="one">%1$d element</item>
+        <item quantity="few">%1$d elemente</item>
+        <item quantity="other">%1$d de elemente</item>
+    </plurals>
+    <string name="empty_folder">Acest dosar este gol</string>
+    <string name="loading">Se încarcă…</string>
+    <string name="error_listing">Nu se poate deschide dosarul: %1$s</string>
+    <string name="search_hint">Caută în acest dosar</string>
+    <string name="clear_search">Golește căutarea</string>
+    <string name="no_search_results">Nicio potrivire pentru „%1$s”</string>
+    <string name="internal_storage">Stocare internă</string>
+
+    <!-- File operations -->
+    <string name="selected_count">%1$d selectate</string>
+    <string name="action_copy">Copiază</string>
+    <string name="action_cut">Decupează</string>
+    <string name="action_rename">Redenumește</string>
+    <string name="action_share">Partajează</string>
+    <string name="action_open_with">Deschide cu</string>
+    <string name="action_delete">Șterge</string>
+    <string name="action_more">Mai mult</string>
+    <string name="action_quick_share">Partajare rapidă</string>
+    <string name="action_add_bookmark">Adaugă marcaj</string>
+    <string name="action_remove_bookmark">Elimină marcajul</string>
+    <string name="action_compress">Comprimă</string>
+    <string name="action_properties">Proprietăți</string>
+    <string name="bookmarks">Marcaje</string>
+    <string name="bookmark_added">Marcaj adăugat</string>
+    <string name="bookmark_removed">Marcaj eliminat</string>
+    <string name="action_paste_here">Lipește aici</string>
+    <string name="action_clear_clipboard">Golește clipboardul</string>
+    <string name="clipboard_cleared">Clipboard golit</string>
+    <string name="clipboard_busy">O operațiune de fișiere este încă în curs</string>
+    <plurals name="copied_to_clipboard">
+        <item quantity="one">Copiat %1$d element în clipboard</item>
+        <item quantity="few">Copiate %1$d elemente în clipboard</item>
+        <item quantity="other">Copiate %1$d de elemente în clipboard</item>
+    </plurals>
+    <plurals name="cut_to_clipboard">
+        <item quantity="one">Decupat %1$d element în clipboard</item>
+        <item quantity="few">Decupate %1$d elemente în clipboard</item>
+        <item quantity="other">Decupate %1$d de elemente în clipboard</item>
+    </plurals>
+    <plurals name="paste_copied_done">
+        <item quantity="one">Copiat %1$d element</item>
+        <item quantity="few">Copiate %1$d elemente</item>
+        <item quantity="other">Copiate %1$d de elemente</item>
+    </plurals>
+    <plurals name="paste_moved_done">
+        <item quantity="one">Mutat %1$d element</item>
+        <item quantity="few">Mutat %1$d elemente</item>
+        <item quantity="other">Mutat %1$d de elemente</item>
+    </plurals>
+    <string name="paste_partial_failed">%1$d eșuate</string>
+    <string name="paste_unchanged">%1$d deja aici</string>
+    <string name="paste_error_not_found">Elementul nu mai există</string>
+    <string name="paste_error_into_itself">Nu se poate lipi un dosar în el însuși</string>
+    <string name="paste_error_permission">Acces la stocare refuzat</string>
+    <string name="paste_error_failed">Nu s-a putut lipi elementul</string>
+    <string name="rename_title">Redenumire</string>
+    <string name="rename_label">Nume nou</string>
+    <string name="rename_confirm">OK</string>
+    <string name="rename_cancel">Anulează</string>
+    <string name="rename_error_invalid">Introdu un nume valid</string>
+    <string name="rename_error_exists">Există deja un element numit „%1$s”</string>
+    <string name="rename_error_failed">Nu s-a putut redenumi acest element</string>
+    <string name="renamed_to">Redenumit în „%1$s”</string>
+    <string name="share_no_files">Doar fișierele pot fi partajate</string>
+    <string name="share_title">Partajează cu</string>
+    <string name="open_with_title">Deschide cu</string>
+    <string name="open_with_failed">Nicio aplicație nu poate deschide acest fișier</string>
+    <string name="share_failed">Nicio aplicație nu poate partaja acest fișier</string>
+    <string name="delete_title">Ștergi?</string>
+    <string name="delete_message_single">„%1$s” va fi șters definitiv. Această acțiune nu poate fi anulată.</string>
+    <string name="delete_message_multiple">%1$d elemente vor fi șterse definitiv. Această acțiune nu poate fi anulată.</string>
+    <string name="delete_cancel">Anulează</string>
+    <plurals name="deleted_items">
+        <item quantity="one">Șters %1$d element</item>
+        <item quantity="few">Șterse %1$d elemente</item>
+        <item quantity="other">Șterse %1$d de elemente</item>
+    </plurals>
+    <string name="delete_partial_failed">%1$d nu au putut fi șterse</string>
+    <string name="delete_error_permission">Acces la stocare refuzat</string>
+    <string name="delete_error_failed">Nu s-au putut șterge elementele selectate</string>
+    <string name="compress_done">Comprimat în „%1$s”</string>
+    <string name="compress_failed">Nu s-au putut comprima elementele selectate</string>
+    <string name="properties_type">Tip</string>
+    <string name="properties_type_folder">Dosar</string>
+    <string name="properties_type_file">Fișier</string>
+    <string name="properties_size">Dimensiune</string>
+    <string name="properties_contains">Conține</string>
+    <string name="properties_contains_value">%1$d fișiere · %2$d dosare</string>
+    <string name="properties_modified">Modificat</string>
+    <string name="properties_path">Cale</string>
+    <string name="properties_close">Închide</string>
+
+    <!-- Sort -->
+    <string name="sort_name_asc">Nume (A–Z)</string>
+    <string name="sort_name_desc">Nume (Z–A)</string>
+    <string name="sort_date_newest">Data (cele mai noi primele)</string>
+    <string name="sort_date_oldest">Data (cele mai vechi primele)</string>
+    <string name="sort_size_largest">Dimensiune (cele mai mari primele)</string>
+    <string name="sort_size_smallest">Dimensiune (cele mai mici primele)</string>
+    <string name="sort_count_most">Elemente (cele mai multe primele)</string>
+    <string name="sort_count_least">Elemente (cele mai puține primele)</string>
+
+    <!-- Storage analysis -->
+    <string name="analysis_free_space">%1$s liberi</string>
+    <string name="analysis_large_files">Fișiere mari</string>
+    <string name="analysis_large_files_desc">Fișiere mai mari de 10 MB</string>
+    <string name="analysis_cache_files">Fișiere cache</string>
+    <string name="analysis_cache_files_desc">Fișierele cache sunt fișiere temporare stocate de aplicațiile tale</string>
+    <string name="analysis_more">MAI MULT</string>
+    <string name="analysis_less">MAI PUȚIN</string>
+    <string name="analysis_scanning">Se scanează stocarea…</string>
+    <string name="analysis_failed">Nu s-a putut scana stocarea</string>
+    <string name="analysis_no_large_files">Niciun fișier mai mare de 10 MB</string>
+    <string name="analysis_no_cache">Nu au fost găsite fișiere cache</string>
+    <string name="analysis_clear">Golește</string>
+    <string name="analysis_cleared">Eliberat %1$s din cache</string>
+    <string name="unknown">Necunoscut</string>
+
+    <!-- Media categories (Images / Audio / Videos) -->
+    <string name="media_title_images">Imagini</string>
+    <string name="media_title_audio">Audio</string>
+    <string name="media_title_videos">Videoclipuri</string>
+    <string name="media_no_images">Nu au fost găsite imagini</string>
+    <string name="media_no_audio">Nu au fost găsite fișiere audio</string>
+    <string name="media_no_videos">Nu au fost găsite videoclipuri</string>
+    <string name="media_empty_bucket">Acest dosar nu conține elemente</string>
+    <string name="media_search_hint">Caută</string>
+    <string name="media_bucket_title">%1$s (%2$d)</string>
+    <string name="media_open_failed">Nicio aplicație nu poate deschide acest fișier</string>
+    <string name="media_grid_section">Grilă</string>
+    <string name="media_grid_columns">%1$d coloane</string>
+
+    <!-- Settings -->
+    <string name="settings">Setări</string>
+    <string name="settings_appearance">Aspect</string>
+    <string name="settings_theme_light">Luminos</string>
+    <string name="settings_theme_dark">Întunecat</string>
+    <string name="settings_theme_light_desc">Fundal deschis cu text închis</string>
+    <string name="settings_theme_dark_desc">Culori întunecate, potrivite pentru lumină slabă</string>
+    <string name="settings_theme_note">Tema se schimbă doar când o alegi aici. Nu comută niciodată automat.</string>
+    <string name="settings_transitions">Tranziții</string>
+    <string name="settings_transition_fade">Estompată</string>
+    <string name="settings_transition_instant">Instant</string>
+    <string name="settings_transition_fade_desc">Estompare lină între ecrane</string>
+    <string name="settings_transition_instant_desc">Fără animații — folosește mai puțin CPU pe dispozitivele mai lente</string>
+    <string name="settings_transition_note">„Instant” omite animațiile ecranelor pentru a reduce utilizarea CPU pe dispozitivele mai slabe.</string>
+    <string name="settings_language">Limbă</string>
+    <string name="settings_languages_and_input">Limbi și introducere</string>
+    <string name="settings_language_note">Limba se schimbă doar când o alegi aici. „Implicită (sistem)” urmează limba dispozitivului.</string>
+    <string name="language_system">Implicită (sistem)</string>
+    <string name="language_system_desc">Urmează limba dispozitivului</string>
+    <string name="settings_about">Despre</string>
+    <string name="settings_version">Versiunea %1$s</string>
+    <string name="settings_made_by">Creat de Nighter</string>
+    <string name="settings_privacy">Totul rămâne pe acest dispozitiv. Fără acces la rețea, fără analize.</string>
+
+    <!-- Built-in players -->
+    <string name="player_video_title">Video</string>
+    <string name="player_video_error">Nu se poate reda acest videoclip</string>
+    <string name="player_brightness">Luminozitate</string>
+    <string name="player_volume">Volum</string>
+    <string name="player_now_playing">Se redă acum</string>
+    <string name="player_nothing_playing">Nu se redă nimic</string>
+    <string name="player_play">Redă</string>
+    <string name="player_pause">Pauză</string>
+    <string name="player_replay">Redă din nou</string>
+    <string name="player_previous">Anterior</string>
+    <string name="player_next">Următor</string>
+    <string name="player_shuffle">Aleatoriu</string>
+    <string name="player_repeat">Repetă</string>
+    <string name="player_back">Înapoi</string>
+    <string name="player_rotate">Rotește ecranul</string>
+    <string name="player_unknown_artist">Artist necunoscut</string>
+    <string name="player_unknown_title">Titlu necunoscut</string>
+</resources>

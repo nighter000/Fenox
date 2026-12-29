@@ -2,10 +2,15 @@ package com.local.filemanager
 
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,6 +29,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.local.filemanager.data.FileRepository
 import com.local.filemanager.data.MediaKind
 import com.local.filemanager.data.SettingsStore
+import com.local.filemanager.data.TransitionMode
 import com.local.filemanager.playback.AudioPlayback
 import com.local.filemanager.playback.AudioTrack
 import com.local.filemanager.ui.analysis.AnalysisScreen
@@ -38,6 +44,7 @@ import com.local.filemanager.ui.player.AudioPlayerScreen
 import com.local.filemanager.ui.player.MiniPlayerBar
 import com.local.filemanager.ui.player.VideoPlayerScreen
 import com.local.filemanager.ui.player.VideoPlayerViewModel
+import com.local.filemanager.ui.settings.LanguageSettingsScreen
 import com.local.filemanager.ui.settings.SettingsScreen
 
 @Composable
@@ -48,6 +55,7 @@ fun MainNavigation(settingsStore: SettingsStore) {
   val activity = context as? Activity
   val currentKey = backStack.lastOrNull()
   val playback by AudioPlayback.state.collectAsStateWithLifecycle()
+  val transitionMode by settingsStore.transitionMode.collectAsStateWithLifecycle()
 
   // The mini player follows the user everywhere except the full players.
   val showMiniPlayer = playback.hasTrack && currentKey != AudioPlayer && currentKey !is VideoPlayer
@@ -82,16 +90,23 @@ fun MainNavigation(settingsStore: SettingsStore) {
         backStack = backStack,
         modifier = Modifier.fillMaxSize(),
         onBack = { goBack() },
+        transitionSpec = { transitionMode.screenTransition() },
+        popTransitionSpec = { transitionMode.screenTransition() },
+        predictivePopTransitionSpec = { transitionMode.screenTransition() },
         entryProvider =
           entryProvider {
             entry<Home> {
               val vm: HomeViewModel = viewModel { HomeViewModel(FileRepository(appContext)) }
+              val bookmarks by settingsStore.bookmarks.collectAsStateWithLifecycle()
               HomeScreen(
                 onOpenFolder = { path -> backStack.add(Browser(path)) },
                 onOpenAnalysis = { backStack.add(Analysis) },
                 onOpenMedia = { kind -> backStack.add(Media(kind.name)) },
                 onOpenSettings = { backStack.add(Settings) },
                 viewModel = vm,
+                bookmarks = bookmarks,
+                onOpenBookmark = { path -> backStack.add(Browser(path)) },
+                onRemoveBookmark = settingsStore::removeBookmark,
               )
             }
             entry<Browser> { key ->
@@ -99,12 +114,17 @@ fun MainNavigation(settingsStore: SettingsStore) {
                 viewModel(key = "browser-${key.path ?: "root"}") {
                   BrowserViewModel(FileRepository(appContext), key.path)
                 }
+              val bookmarks by settingsStore.bookmarks.collectAsStateWithLifecycle()
               BrowserScreen(
                 viewModel = vm,
                 onNavigateHome = { goHome() },
                 onOpenPath = { path -> backStack.add(Browser(path)) },
                 onPlayVideo = { uri, title -> backStack.add(VideoPlayer(uri, title)) },
                 onPlayAudio = { tracks, index -> playAudio(tracks, index) },
+                bookmarkedPaths = bookmarks,
+                onAddBookmark = { path -> settingsStore.addBookmark(path) },
+                onRemoveBookmark = { path -> settingsStore.removeBookmark(path) },
+                onOpenSettings = { backStack.add(Settings) },
               )
             }
             entry<Analysis> {
@@ -118,19 +138,36 @@ fun MainNavigation(settingsStore: SettingsStore) {
               val kind = runCatching { MediaKind.valueOf(key.kind) }.getOrDefault(MediaKind.Video)
               val vm: MediaViewModel =
                 viewModel(key = "media-${kind.name}") { MediaViewModel(FileRepository(appContext), kind) }
+              val gridColumns by settingsStore.mediaGridColumns.collectAsStateWithLifecycle()
               MediaScreen(
                 viewModel = vm,
                 onBack = { goBack() },
                 onNavigateHome = { goHome() },
                 onPlayVideo = { uri, title -> backStack.add(VideoPlayer(uri, title)) },
                 onPlayAudio = { tracks, index -> playAudio(tracks, index) },
+                gridColumns = gridColumns,
+                onGridColumnsChange = settingsStore::setMediaGridColumns,
               )
             }
             entry<Settings> {
               val themeMode by settingsStore.themeMode.collectAsStateWithLifecycle()
+              val settingsTransition by settingsStore.transitionMode.collectAsStateWithLifecycle()
+              val appLanguage by settingsStore.appLanguage.collectAsStateWithLifecycle()
               SettingsScreen(
                 themeMode = themeMode,
+                transitionMode = settingsTransition,
+                appLanguage = appLanguage,
                 onSelectTheme = settingsStore::setThemeMode,
+                onSelectTransition = settingsStore::setTransitionMode,
+                onOpenLanguages = { backStack.add(LanguageSettings) },
+                onBack = { goBack() },
+              )
+            }
+            entry<LanguageSettings> {
+              val appLanguage by settingsStore.appLanguage.collectAsStateWithLifecycle()
+              LanguageSettingsScreen(
+                appLanguage = appLanguage,
+                onSelectLanguage = settingsStore::setAppLanguage,
                 onBack = { goBack() },
               )
             }
@@ -151,10 +188,11 @@ fun MainNavigation(settingsStore: SettingsStore) {
       )
     }
 
+    val instant = transitionMode == TransitionMode.Instant
     AnimatedVisibility(
       visible = showMiniPlayer,
-      enter = slideInVertically { it } + fadeIn(),
-      exit = slideOutVertically { it } + fadeOut(),
+      enter = if (instant) EnterTransition.None else slideInVertically { it } + fadeIn(),
+      exit = if (instant) ExitTransition.None else slideOutVertically { it } + fadeOut(),
     ) {
       MiniPlayerBar(
         state = playback,
@@ -164,4 +202,12 @@ fun MainNavigation(settingsStore: SettingsStore) {
       )
     }
   }
+}
+
+private const val SCREEN_FADE_MILLIS = 180
+
+/** Screen transition chosen in Settings: a short cross-fade, or none at all to save CPU. */
+private fun TransitionMode.screenTransition(): ContentTransform = when (this) {
+  TransitionMode.Fade -> fadeIn(tween(SCREEN_FADE_MILLIS)) togetherWith fadeOut(tween(SCREEN_FADE_MILLIS))
+  TransitionMode.Instant -> EnterTransition.None togetherWith ExitTransition.None
 }

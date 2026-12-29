@@ -72,6 +72,7 @@ import com.local.filemanager.data.AnalysisCategory
 import com.local.filemanager.data.MediaBucket
 import com.local.filemanager.data.MediaItem
 import com.local.filemanager.data.MediaKind
+import com.local.filemanager.data.SettingsStore
 import com.local.filemanager.data.ThumbnailLoader
 import com.local.filemanager.data.formatDuration
 import com.local.filemanager.playback.AudioTrack
@@ -79,6 +80,7 @@ import com.local.filemanager.playback.toAudioTrack
 import com.local.filemanager.ui.browser.SortOption
 import com.local.filemanager.ui.icons.BackArrowGlyph
 import com.local.filemanager.ui.icons.CategoryGlyph
+import com.local.filemanager.ui.icons.CheckGlyph
 import com.local.filemanager.ui.icons.ChevronRightGlyph
 import com.local.filemanager.ui.icons.CloseGlyph
 import com.local.filemanager.ui.icons.HomeBreadcrumbIcon
@@ -99,6 +101,7 @@ import com.local.filemanager.ui.theme.FmMediaLabel
 import com.local.filemanager.ui.theme.FmMediaSubLabel
 import com.local.filemanager.ui.theme.FmSearchHint
 import com.local.filemanager.ui.theme.FmTeal
+import com.local.filemanager.ui.theme.FmTextSecondary
 import java.util.Locale
 
 @Composable
@@ -108,6 +111,8 @@ fun MediaScreen(
   onNavigateHome: () -> Unit,
   onPlayVideo: (uri: String, title: String) -> Unit,
   onPlayAudio: (tracks: List<AudioTrack>, startIndex: Int) -> Unit,
+  gridColumns: Int,
+  onGridColumnsChange: (Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -130,6 +135,8 @@ fun MediaScreen(
     onRefresh = { viewModel.refresh() },
     onQueryChange = { viewModel.setQuery(it) },
     onSortChange = { viewModel.setSort(it) },
+    gridColumns = gridColumns,
+    onGridColumnsChange = onGridColumnsChange,
     onOpenItem = { item ->
       when (state.kind) {
         MediaKind.Image -> openMedia(context, item, state.kind, snackbarHostState)
@@ -180,6 +187,8 @@ internal fun MediaContent(
   onQueryChange: (String) -> Unit,
   onSortChange: (SortOption) -> Unit,
   onOpenItem: (MediaItem) -> Unit,
+  gridColumns: Int = SettingsStore.DEFAULT_GRID_COLUMNS,
+  onGridColumnsChange: (Int) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   var searchActive by rememberSaveable { mutableStateOf(false) }
@@ -187,6 +196,18 @@ internal fun MediaContent(
   var moreExpanded by remember { mutableStateOf(false) }
 
   val inBucket = state.selectedBucket != null
+  // The grid column setting is offered on the Videos and Audio categories only.
+  val supportsGridSetting = state.kind == MediaKind.Video || state.kind == MediaKind.Audio
+  val columns = if (supportsGridSetting) {
+    gridColumns.coerceIn(SettingsStore.MIN_GRID_COLUMNS, SettingsStore.MAX_GRID_COLUMNS)
+  } else {
+    SettingsStore.DEFAULT_GRID_COLUMNS
+  }
+  val thumbnailSizePx = when (columns) {
+    2 -> 480
+    3 -> 320
+    else -> 240
+  }
   val sortOptions = if (inBucket) {
     SortOption.entries.filter { it != SortOption.CountMost && it != SortOption.CountLeast }
   } else {
@@ -269,6 +290,41 @@ internal fun MediaContent(
               Box {
                 IconButton(onClick = { moreExpanded = true }) { MoreGlyph() }
                 DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
+                  if (supportsGridSetting) {
+                    Text(
+                      text = stringResource(R.string.media_grid_section),
+                      fontSize = 12.sp,
+                      fontWeight = FontWeight.Bold,
+                      letterSpacing = 0.8.sp,
+                      color = FmTextSecondary,
+                      modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                    for (option in SettingsStore.MIN_GRID_COLUMNS..SettingsStore.MAX_GRID_COLUMNS) {
+                      val selected = option == columns
+                      DropdownMenuItem(
+                        text = {
+                          Text(
+                            text = stringResource(R.string.media_grid_columns, option),
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) FmTeal else Color.Unspecified,
+                          )
+                        },
+                        trailingIcon = {
+                          if (selected) {
+                            CheckGlyph(modifier = Modifier.size(18.dp), tint = FmTeal)
+                          }
+                        },
+                        onClick = {
+                          onGridColumnsChange(option)
+                          moreExpanded = false
+                        },
+                      )
+                    }
+                    HorizontalDivider(
+                      color = FmMediaDivider,
+                      modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                  }
                   DropdownMenuItem(
                     text = { Text(stringResource(R.string.refresh)) },
                     onClick = {
@@ -321,7 +377,7 @@ internal fun MediaContent(
             )
           } else {
             LazyVerticalGrid(
-              columns = GridCells.Fixed(3),
+              columns = GridCells.Fixed(columns),
               modifier = Modifier.fillMaxSize(),
               contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
               horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -331,6 +387,7 @@ internal fun MediaContent(
                 BucketCell(
                   bucket = bucket,
                   kind = state.kind,
+                  sizePx = thumbnailSizePx,
                   onClick = { onOpenBucket(bucket.id) },
                 )
               }
@@ -348,7 +405,7 @@ internal fun MediaContent(
             )
           } else {
             LazyVerticalGrid(
-              columns = GridCells.Fixed(3),
+              columns = GridCells.Fixed(columns),
               modifier = Modifier.fillMaxSize(),
               contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
               horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -358,6 +415,7 @@ internal fun MediaContent(
                 MediaItemCell(
                   item = item,
                   kind = state.kind,
+                  sizePx = thumbnailSizePx,
                   onClick = { onOpenItem(item) },
                 )
               }
@@ -422,7 +480,7 @@ private fun MediaBreadcrumbBar(
 }
 
 @Composable
-private fun BucketCell(bucket: MediaBucket, kind: MediaKind, onClick: () -> Unit) {
+private fun BucketCell(bucket: MediaBucket, kind: MediaKind, sizePx: Int, onClick: () -> Unit) {
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -439,7 +497,7 @@ private fun BucketCell(bucket: MediaBucket, kind: MediaKind, onClick: () -> Unit
         item = bucket.cover,
         kind = kind,
         seed = bucket.id,
-        sizePx = 320,
+        sizePx = sizePx,
         modifier = Modifier.fillMaxSize(),
       )
       MediaBadgeGlyph(
@@ -464,7 +522,7 @@ private fun BucketCell(bucket: MediaBucket, kind: MediaKind, onClick: () -> Unit
 }
 
 @Composable
-private fun MediaItemCell(item: MediaItem, kind: MediaKind, onClick: () -> Unit) {
+private fun MediaItemCell(item: MediaItem, kind: MediaKind, sizePx: Int, onClick: () -> Unit) {
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -481,7 +539,7 @@ private fun MediaItemCell(item: MediaItem, kind: MediaKind, onClick: () -> Unit)
         item = item,
         kind = kind,
         seed = item.bucketId,
-        sizePx = 320,
+        sizePx = sizePx,
         modifier = Modifier.fillMaxSize(),
       )
       if ((kind == MediaKind.Video || kind == MediaKind.Audio) && item.durationMs > 0L) {
@@ -699,6 +757,32 @@ fun MediaVideosPreview() {
       onQueryChange = {},
       onSortChange = {},
       onOpenItem = {},
+    )
+  }
+}
+
+/** Same Videos bucket page with the grid setting set to 2 columns. */
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+fun MediaVideosTwoColumnPreview() {
+  FileManagerTheme {
+    MediaContent(
+      state = MediaUiState(
+        kind = MediaKind.Video,
+        loading = false,
+        buckets = previewVideoBuckets,
+        sort = SortOption.CountMost,
+      ),
+      snackbarHostState = remember { SnackbarHostState() },
+      onBack = {},
+      onNavigateHome = {},
+      onOpenBucket = {},
+      onCloseBucket = {},
+      onRefresh = {},
+      onQueryChange = {},
+      onSortChange = {},
+      onOpenItem = {},
+      gridColumns = 2,
     )
   }
 }

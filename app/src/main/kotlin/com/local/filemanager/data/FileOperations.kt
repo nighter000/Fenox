@@ -4,10 +4,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /** Whether the clipboard holds items to copy or to move. */
 enum class ClipboardMode { Copy, Cut }
@@ -51,7 +54,69 @@ object FileClipboard {
       if (remaining.isEmpty()) FileClipboardState() else current.copy(paths = remaining)
     }
   }
+
+  /**
+   * Drops deleted [paths] (and anything inside a deleted folder) from the clipboard,
+   * whether it was holding items for Copy or for Cut.
+   */
+  fun prune(paths: Collection<String>) {
+    if (paths.isEmpty()) return
+    val roots = paths.toList()
+    _state.update { current ->
+      if (!current.isActive) return@update current
+      val remaining = current.paths.filterNot { path ->
+        roots.any { root ->
+          path == root || path.startsWith("$root/") || path.startsWith(root + File.separator)
+        }
+      }
+      if (remaining.size == current.paths.size) {
+        current
+      } else if (remaining.isEmpty()) {
+        FileClipboardState()
+      } else {
+        current.copy(paths = remaining)
+      }
+    }
+  }
 }
+
+enum class DeleteIssue { PermissionDenied, Failed }
+
+data class DeleteFailure(val path: String, val issue: DeleteIssue)
+
+data class DeleteResult(
+  /** Source paths that are gone after the operation. */
+  val deletedPaths: List<String> = emptyList(),
+  val failed: List<DeleteFailure> = emptyList(),
+) {
+  val deletedCount: Int get() = deletedPaths.size
+  val failedCount: Int get() = failed.size
+}
+
+/** Result of zipping items into a new archive. */
+data class CompressOutcome(
+  /** Path of the created archive, or null when nothing could be compressed. */
+  val zipPath: String? = null,
+  /** Number of top-level selected items added to the archive. */
+  val addedCount: Int = 0,
+  /** Selected items that were missing or could not be read. */
+  val failedCount: Int = 0,
+) {
+  val success: Boolean get() = zipPath != null
+}
+
+/** Size and contents summary shown in the Properties dialog. */
+data class EntryProperties(
+  val name: String,
+  val path: String,
+  val isDirectory: Boolean,
+  val sizeBytes: Long,
+  /** For files: 1. For folders: number of files inside, recursively. */
+  val fileCount: Int,
+  /** For folders: number of sub-folders inside, recursively. */
+  val folderCount: Int,
+  val lastModified: Long,
+)
 
 enum class PasteIssue { NotFound, IntoItself, PermissionDenied, Failed }
 
@@ -232,6 +297,165 @@ object FileOperations {
       runCatching { destination.deleteRecursively() }
       false
     }
+  }
+
+  /**
+   * Permanently deletes [paths] (folders with everything inside them). Paths that
+   * are already gone count as deleted; unreadable or protected items are reported
+   * in [DeleteResult.failed].
+   */
+  fun delete(paths: List<String>): DeleteResult {
+    val deleted = ArrayList<String>()
+    val failed = ArrayList<DeleteFailure>()
+    for (raw in paths.distinct()) {
+      val file = File(raw)
+      if (!file.exists()) {
+        deleted += raw
+        continue
+      }
+      try {
+        if (file.deleteRecursively()) {
+          deleted += raw
+        } else {
+          failed += DeleteFailure(raw, DeleteIssue.Failed)
+        }
+      } catch (_: SecurityException) {
+        failed += DeleteFailure(raw, DeleteIssue.PermissionDenied)
+      } catch (_: Exception) {
+        failed += DeleteFailure(raw, DeleteIssue.Failed)
+      }
+    }
+    return DeleteResult(deletedPaths = deleted, failed = failed)
+  }
+
+  /**
+   * Zips [sources] into a new archive inside [destinationDir] without overwriting
+   * anything: one item becomes `<name>.zip`, several become `Archive.zip`, and a
+   * free " (1)" style name is picked on collision. Returns the archive path and how
+   * many top-level items were added.
+   */
+  fun compress(sources: List<String>, destinationDir: File): CompressOutcome {
+    val unique = sources.distinct()
+    if (!destinationDir.exists() || !destinationDir.isDirectory) {
+      return CompressOutcome(failedCount = unique.size)
+    }
+    val entries = unique.map { File(it) }.filter { it.exists() }
+    val missing = unique.size - entries.size
+    if (entries.isEmpty()) return CompressOutcome(failedCount = unique.size)
+
+    val baseName = if (entries.size == 1) {
+      val name = entries.first().name
+      if (name.endsWith(".zip", ignoreCase = true)) name else "$name.zip"
+    } else {
+      "Archive.zip"
+    }
+    val target = uniqueDestination(destinationDir, baseName, isDirectory = false)
+    var added = 0
+    try {
+      ZipOutputStream(BufferedOutputStream(FileOutputStream(target))).use { zip ->
+        for (entry in entries) {
+          addToZip(zip, entry, entry.name)
+          added++
+        }
+      }
+    } catch (_: Exception) {
+      // Abort the whole archive rather than leave a corrupt zip behind.
+      runCatching { target.delete() }
+      return CompressOutcome(zipPath = null, addedCount = 0, failedCount = unique.size)
+    }
+    return CompressOutcome(
+      zipPath = target.absolutePath,
+      addedCount = added,
+      failedCount = missing,
+    )
+  }
+
+  private fun addToZip(zip: ZipOutputStream, file: File, entryName: String) {
+    if (file.isDirectory) {
+      val dirName = if (entryName.endsWith("/")) entryName else "$entryName/"
+      zip.putNextEntry(ZipEntry(dirName).apply { setTime(file.lastModified()) })
+      zip.closeEntry()
+      val children = file.listFiles() ?: emptyArray()
+      for (child in children) addToZip(zip, child, dirName + child.name)
+    } else {
+      zip.putNextEntry(ZipEntry(entryName).apply { setTime(file.lastModified()) })
+      FileInputStream(file).use { input ->
+        val buffer = ByteArray(BUFFER_SIZE)
+        while (true) {
+          val read = input.read(buffer)
+          if (read < 0) break
+          zip.write(buffer, 0, read)
+        }
+      }
+      zip.closeEntry()
+    }
+  }
+
+  /**
+   * Computes properties for [paths]; folders are measured recursively. Missing
+   * paths are skipped.
+   */
+  fun properties(paths: List<String>): List<EntryProperties> {
+    val result = ArrayList<EntryProperties>()
+    for (raw in paths.distinct()) {
+      val file = File(raw)
+      if (!file.exists()) continue
+      if (file.isDirectory) {
+        val counts = countTree(file)
+        result += EntryProperties(
+          name = file.name,
+          path = file.absolutePath,
+          isDirectory = true,
+          sizeBytes = counts.size,
+          fileCount = counts.files,
+          folderCount = counts.folders,
+          lastModified = file.lastModified(),
+        )
+      } else {
+        result += EntryProperties(
+          name = file.name,
+          path = file.absolutePath,
+          isDirectory = false,
+          sizeBytes = file.length(),
+          fileCount = 1,
+          folderCount = 0,
+          lastModified = file.lastModified(),
+        )
+      }
+    }
+    return result
+  }
+
+  private data class TreeCounts(val size: Long, val files: Int, val folders: Int)
+
+  private fun countTree(root: File): TreeCounts {
+    var size = 0L
+    var files = 0
+    var folders = 0
+    val stack = ArrayDeque<File>()
+    stack.addLast(root)
+    while (stack.isNotEmpty()) {
+      val dir = stack.removeLast()
+      val children = try {
+        dir.listFiles()
+      } catch (_: SecurityException) {
+        null
+      } ?: continue
+      for (child in children) {
+        try {
+          if (child.isDirectory) {
+            folders++
+            stack.addLast(child)
+          } else {
+            files++
+            size += child.length()
+          }
+        } catch (_: SecurityException) {
+          // Skip anything unreadable.
+        }
+      }
+    }
+    return TreeCounts(size, files, folders)
   }
 
   private fun canonicalOrAbsolute(file: File): File =

@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.zip.ZipFile
 
 class FileOperationsTest {
 
@@ -186,4 +187,122 @@ class FileOperationsTest {
     FileClipboard.remove(listOf("/b"))
     assertEquals(FileClipboardState(), FileClipboard.state.value)
   }
+
+  @Test
+  fun clipboard_pruneDropsDeletedItemsAndTheirChildren() {
+    FileClipboard.clear()
+    FileClipboard.copy(listOf("/root/Dir", "/root/Dir/child.txt", "/root/Dir2", "/root/keep.txt"))
+
+    FileClipboard.prune(listOf("/root/Dir"))
+
+    assertEquals(
+      FileClipboardState(ClipboardMode.Copy, listOf("/root/Dir2", "/root/keep.txt")),
+      FileClipboard.state.value,
+    )
+    FileClipboard.prune(listOf("/root/Dir2", "/root/keep.txt"))
+    assertEquals(FileClipboardState(), FileClipboard.state.value)
+  }
+
+  @Test
+  fun delete_removesFilesAndFoldersRecursively() {
+    val dir = temp.newFolder("delete")
+    val file = File(dir, "a.txt").apply { writeText("alpha") }
+    val folder = File(dir, "folder").apply { mkdirs() }
+    File(folder, "nested").mkdirs()
+    File(folder, "nested/deep.txt").writeText("deep")
+    val missing = File(dir, "missing.txt").absolutePath
+
+    // Paths that are already gone count as deleted, so stale selections clear cleanly.
+    val result = FileOperations.delete(listOf(file.absolutePath, folder.absolutePath, missing))
+
+    assertEquals(3, result.deletedCount)
+    assertEquals(0, result.failedCount)
+    assertFalse(file.exists())
+    assertFalse(folder.exists())
+    assertEquals(DeleteResult(), FileOperations.delete(emptyList()))
+  }
+
+  @Test
+  fun compress_singleFile_createsNamedZip() {
+    val dir = temp.newFolder("compress-single")
+    val file = File(dir, "note.txt").apply { writeText("hello zip") }
+
+    val outcome = FileOperations.compress(listOf(file.absolutePath), dir)
+
+    val zip = File(outcome.zipPath!!)
+    assertEquals("note.txt.zip", zip.name)
+    assertEquals(1, outcome.addedCount)
+    assertEquals(0, outcome.failedCount)
+    assertEquals(listOf("note.txt"), zipEntryNames(zip))
+    assertEquals("hello zip", zipEntryText(zip, "note.txt"))
+  }
+
+  @Test
+  fun compress_multipleItems_includesFolderTreeAndAvoidsOverwrite() {
+    val dir = temp.newFolder("compress-multi")
+    val folder = File(dir, "Album").apply { mkdirs() }
+    File(folder, "track.mp3").writeText("music")
+    val top = File(dir, "a.txt").apply { writeText("alpha") }
+    File(dir, "Archive.zip").writeText("existing")
+
+    val outcome = FileOperations.compress(listOf(folder.absolutePath, top.absolutePath), dir)
+
+    val zip = File(outcome.zipPath!!)
+    assertEquals("Archive (1).zip", zip.name)
+    assertEquals(2, outcome.addedCount)
+    assertEquals(listOf("Album/", "Album/track.mp3", "a.txt"), zipEntryNames(zip))
+    assertEquals("existing", File(dir, "Archive.zip").readText())
+  }
+
+  @Test
+  fun compress_missingSource_createsNoArchive() {
+    val dir = temp.newFolder("compress-missing")
+
+    val outcome = FileOperations.compress(listOf(File(dir, "nope.txt").absolutePath), dir)
+
+    assertFalse(outcome.success)
+    assertEquals(1, outcome.failedCount)
+    assertEquals(emptyList<String>(), dir.list()!!.toList())
+  }
+
+  @Test
+  fun properties_measuresFilesAndFoldersRecursively() {
+    val dir = temp.newFolder("props")
+    val folder = File(dir, "folder").apply { mkdirs() }
+    File(folder, "sub").mkdirs()
+    File(folder, "one.txt").writeText("12345")
+    File(folder, "sub/two.txt").writeText("123")
+    val file = File(dir, "single.txt").apply { writeText("abc") }
+
+    val result = FileOperations.properties(
+      listOf(file.absolutePath, folder.absolutePath, File(dir, "gone").absolutePath)
+    )
+
+    assertEquals(2, result.size)
+    val fileProps = result[0]
+    assertEquals("single.txt", fileProps.name)
+    assertFalse(fileProps.isDirectory)
+    assertEquals(3L, fileProps.sizeBytes)
+    assertEquals(1, fileProps.fileCount)
+    assertEquals(0, fileProps.folderCount)
+
+    val folderProps = result[1]
+    assertEquals("folder", folderProps.name)
+    assertTrue(folderProps.isDirectory)
+    assertEquals(8L, folderProps.sizeBytes)
+    assertEquals(2, folderProps.fileCount)
+    assertEquals(1, folderProps.folderCount)
+  }
+
+  private fun zipEntryNames(zip: File): List<String> {
+    val names = ArrayList<String>()
+    ZipFile(zip).use { archive ->
+      val entries = archive.entries()
+      while (entries.hasMoreElements()) names += entries.nextElement().name
+    }
+    return names
+  }
+
+  private fun zipEntryText(zip: File, name: String): String =
+    ZipFile(zip).use { archive -> archive.getInputStream(archive.getEntry(name)!!).bufferedReader().readText() }
 }

@@ -1,0 +1,228 @@
+<resources>
+    <string name="app_name">Fenox</string>
+
+    <!-- Home -->
+    <string name="menu">Меню</string>
+    <string name="more_options">Ещё</string>
+    <string name="search">Поиск</string>
+    <string name="sort">Сортировка</string>
+    <string name="refresh">Обновить</string>
+    <string name="rescan">Пересканировать</string>
+    <string name="navigate_up">Наверх</string>
+    <string name="home">Главная</string>
+
+    <string name="cat_internal_storage">Внутренняя память</string>
+    <string name="cat_downloads">Загрузки</string>
+    <string name="cat_storage_analysis">Анализ памяти</string>
+    <string name="cat_images">Изображения</string>
+    <string name="cat_audio">Аудио</string>
+    <string name="cat_video">Видео</string>
+    <string name="cat_documents">Документы</string>
+    <string name="cat_apps">Приложения</string>
+    <string name="cat_new_files">Новые файлы</string>
+    <string name="cat_cloud">Облако</string>
+    <string name="cat_remote_storage">Удалённое хранилище</string>
+    <string name="cat_network">Сетевой доступ</string>
+    <string name="cat_archives">Архивы</string>
+    <string name="cat_others">Другое</string>
+    <string name="cat_apks">APK-файлы</string>
+
+    <string name="storage_usage">%1$s / %2$s</string>
+    <string name="storage_used_percent">%1$d%% занято</string>
+    <string name="size_with_count">%1$s (%2$d)</string>
+    <string name="coming_soon">%1$s пока недоступно</string>
+
+    <!-- Permissions -->
+    <string name="permission_title">Требуется доступ к памяти</string>
+    <string name="permission_body">Чтобы просматривать все файлы на устройстве, предоставьте Fenox «Доступ ко всем файлам».</string>
+    <string name="permission_grant">Разрешить</string>
+    <string name="permission_granted">Доступ к памяти предоставлен</string>
+    <string name="permission_denied">Для просмотра файлов необходим доступ к памяти.</string>
+
+    <!-- Browser -->
+    <plurals name="items_count">
+        <item quantity="one">%1$d элемент</item>
+        <item quantity="few">%1$d элемента</item>
+        <item quantity="many">%1$d элементов</item>
+        <item quantity="other">%1$d элемента</item>
+    </plurals>
+    <string name="empty_folder">Папка пуста</string>
+    <string name="loading">Загрузка…</string>
+    <string name="error_listing">Не удалось открыть папку: %1$s</string>
+    <string name="search_hint">Поиск в этой папке</string>
+    <string name="clear_search">Очистить поиск</string>
+    <string name="no_search_results">Нет совпадений для «%1$s»</string>
+    <string name="internal_storage">Внутренняя память</string>
+
+    <!-- File operations -->
+    <string name="selected_count">Выбрано: %1$d</string>
+    <string name="action_copy">Копировать</string>
+    <string name="action_cut">Вырезать</string>
+    <string name="action_rename">Переименовать</string>
+    <string name="action_share">Поделиться</string>
+    <string name="action_open_with">Открыть с помощью</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_more">Ещё</string>
+    <string name="action_quick_share">Быстрая отправка</string>
+    <string name="action_add_bookmark">В закладки</string>
+    <string name="action_remove_bookmark">Удалить из закладок</string>
+    <string name="action_compress">Сжать</string>
+    <string name="action_properties">Свойства</string>
+    <string name="bookmarks">Закладки</string>
+    <string name="bookmark_added">Добавлено в закладки</string>
+    <string name="bookmark_removed">Удалено из закладок</string>
+    <string name="action_paste_here">Вставить сюда</string>
+    <string name="action_clear_clipboard">Очистить буфер</string>
+    <string name="clipboard_cleared">Буфер обмена очищен</string>
+    <string name="clipboard_busy">Операция с файлами ещё выполняется</string>
+    <plurals name="copied_to_clipboard">
+        <item quantity="one">Скопирован %1$d элемент в буфер</item>
+        <item quantity="few">Скопировано %1$d элемента в буфер</item>
+        <item quantity="many">Скопировано %1$d элементов в буфер</item>
+        <item quantity="other">Скопировано %1$d элемента в буфер</item>
+    </plurals>
+    <plurals name="cut_to_clipboard">
+        <item quantity="one">Вырезан %1$d элемент в буфер</item>
+        <item quantity="few">Вырезано %1$d элемента в буфер</item>
+        <item quantity="many">Вырезано %1$d элементов в буфер</item>
+        <item quantity="other">Вырезано %1$d элемента в буфер</item>
+    </plurals>
+    <plurals name="paste_copied_done">
+        <item quantity="one">Скопирован %1$d элемент</item>
+        <item quantity="few">Скопировано %1$d элемента</item>
+        <item quantity="many">Скопировано %1$d элементов</item>
+        <item quantity="other">Скопировано %1$d элемента</item>
+    </plurals>
+    <plurals name="paste_moved_done">
+        <item quantity="one">Перемещён %1$d элемент</item>
+        <item quantity="few">Перемещено %1$d элемента</item>
+        <item quantity="many">Перемещено %1$d элементов</item>
+        <item quantity="other">Перемещено %1$d элемента</item>
+    </plurals>
+    <string name="paste_partial_failed">Ошибок: %1$d</string>
+    <string name="paste_unchanged">Уже здесь: %1$d</string>
+    <string name="paste_error_not_found">Элемент больше не существует</string>
+    <string name="paste_error_into_itself">Нельзя вставить папку саму в себя</string>
+    <string name="paste_error_permission">Отказано в доступе к памяти</string>
+    <string name="paste_error_failed">Не удалось вставить элемент</string>
+    <string name="rename_title">Переименовать</string>
+    <string name="rename_label">Новое имя</string>
+    <string name="rename_confirm">ОК</string>
+    <string name="rename_cancel">Отмена</string>
+    <string name="rename_error_invalid">Введите корректное имя</string>
+    <string name="rename_error_exists">Элемент «%1$s» уже существует</string>
+    <string name="rename_error_failed">Не удалось переименовать элемент</string>
+    <string name="renamed_to">Переименовано в «%1$s»</string>
+    <string name="share_no_files">Можно делиться только файлами</string>
+    <string name="share_title">Поделиться</string>
+    <string name="open_with_title">Открыть с помощью</string>
+    <string name="open_with_failed">Нет приложения для открытия этого файла</string>
+    <string name="share_failed">Нет приложения для отправки этого файла</string>
+    <string name="delete_title">Удалить?</string>
+    <string name="delete_message_single">«%1$s» будет удалён безвозвратно. Это действие нельзя отменить.</string>
+    <string name="delete_message_multiple">%1$d элементов будут удалены безвозвратно. Это действие нельзя отменить.</string>
+    <string name="delete_cancel">Отмена</string>
+    <plurals name="deleted_items">
+        <item quantity="one">Удалён %1$d элемент</item>
+        <item quantity="few">Удалено %1$d элемента</item>
+        <item quantity="many">Удалено %1$d элементов</item>
+        <item quantity="other">Удалено %1$d элемента</item>
+    </plurals>
+    <string name="delete_partial_failed">Не удалось удалить: %1$d</string>
+    <string name="delete_error_permission">Отказано в доступе к памяти</string>
+    <string name="delete_error_failed">Не удалось удалить выбранные элементы</string>
+    <string name="compress_done">Сжато в «%1$s»</string>
+    <string name="compress_failed">Не удалось сжать выбранные элементы</string>
+    <string name="properties_type">Тип</string>
+    <string name="properties_type_folder">Папка</string>
+    <string name="properties_type_file">Файл</string>
+    <string name="properties_size">Размер</string>
+    <string name="properties_contains">Содержит</string>
+    <string name="properties_contains_value">Файлов: %1$d · Папок: %2$d</string>
+    <string name="properties_modified">Изменён</string>
+    <string name="properties_path">Путь</string>
+    <string name="properties_close">Закрыть</string>
+
+    <!-- Sort -->
+    <string name="sort_name_asc">Имя (А–Я)</string>
+    <string name="sort_name_desc">Имя (Я–А)</string>
+    <string name="sort_date_newest">Дата (сначала новые)</string>
+    <string name="sort_date_oldest">Дата (сначала старые)</string>
+    <string name="sort_size_largest">Размер (сначала большие)</string>
+    <string name="sort_size_smallest">Размер (сначала маленькие)</string>
+    <string name="sort_count_most">Элементы (сначала больше)</string>
+    <string name="sort_count_least">Элементы (сначала меньше)</string>
+
+    <!-- Storage analysis -->
+    <string name="analysis_free_space">Свободно %1$s</string>
+    <string name="analysis_large_files">Большие файлы</string>
+    <string name="analysis_large_files_desc">Файлы больше 10 МБ</string>
+    <string name="analysis_cache_files">Файлы кэша</string>
+    <string name="analysis_cache_files_desc">Кэш — это временные файлы, которые хранят ваши приложения</string>
+    <string name="analysis_more">ЕЩЁ</string>
+    <string name="analysis_less">МЕНЬШЕ</string>
+    <string name="analysis_scanning">Сканирование памяти…</string>
+    <string name="analysis_failed">Не удалось просканировать память</string>
+    <string name="analysis_no_large_files">Нет файлов больше 10 МБ</string>
+    <string name="analysis_no_cache">Файлы кэша не найдены</string>
+    <string name="analysis_clear">Очистить</string>
+    <string name="analysis_cleared">Очищено %1$s кэша</string>
+    <string name="unknown">Неизвестно</string>
+
+    <!-- Media categories (Images / Audio / Videos) -->
+    <string name="media_title_images">Изображения</string>
+    <string name="media_title_audio">Аудио</string>
+    <string name="media_title_videos">Видео</string>
+    <string name="media_no_images">Изображения не найдены</string>
+    <string name="media_no_audio">Аудиофайлы не найдены</string>
+    <string name="media_no_videos">Видео не найдены</string>
+    <string name="media_empty_bucket">В этой папке нет элементов</string>
+    <string name="media_search_hint">Поиск</string>
+    <string name="media_bucket_title">%1$s (%2$d)</string>
+    <string name="media_open_failed">Нет приложения для открытия этого файла</string>
+    <string name="media_grid_section">Сетка</string>
+    <string name="media_grid_columns">Столбцов: %1$d</string>
+
+    <!-- Settings -->
+    <string name="settings">Настройки</string>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_theme_light_desc">Светлый фон и тёмный текст</string>
+    <string name="settings_theme_dark_desc">Тёмные цвета для слабого освещения</string>
+    <string name="settings_theme_note">Тема меняется только при выборе здесь. Она никогда не переключается автоматически.</string>
+    <string name="settings_transitions">Переходы</string>
+    <string name="settings_transition_fade">Плавные</string>
+    <string name="settings_transition_instant">Мгновенные</string>
+    <string name="settings_transition_fade_desc">Плавное затухание между экранами</string>
+    <string name="settings_transition_instant_desc">Без анимации — меньше нагрузка на ЦП на слабых устройствах</string>
+    <string name="settings_transition_note">Режим «Мгновенные» отключает анимации экранов для снижения нагрузки на процессор на слабых устройствах.</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_languages_and_input">Языки и ввод</string>
+    <string name="settings_language_note">Язык меняется только при выборе здесь. «По умолчанию (система)» следует языку устройства.</string>
+    <string name="language_system">По умолчанию (система)</string>
+    <string name="language_system_desc">Следовать языку устройства</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_version">Версия %1$s</string>
+    <string name="settings_made_by">Создано Nighter</string>
+    <string name="settings_privacy">Всё остаётся на этом устройстве. Без доступа к сети и аналитики.</string>
+
+    <!-- Built-in players -->
+    <string name="player_video_title">Видео</string>
+    <string name="player_video_error">Не удалось воспроизвести это видео</string>
+    <string name="player_brightness">Яркость</string>
+    <string name="player_volume">Громкость</string>
+    <string name="player_now_playing">Сейчас играет</string>
+    <string name="player_nothing_playing">Ничего не воспроизводится</string>
+    <string name="player_play">Воспроизвести</string>
+    <string name="player_pause">Пауза</string>
+    <string name="player_replay">Повторить</string>
+    <string name="player_previous">Предыдущий</string>
+    <string name="player_next">Следующий</string>
+    <string name="player_shuffle">Перемешать</string>
+    <string name="player_repeat">Повтор</string>
+    <string name="player_back">Назад</string>
+    <string name="player_rotate">Повернуть экран</string>
+    <string name="player_unknown_artist">Неизвестный исполнитель</string>
+    <string name="player_unknown_title">Без названия</string>
+</resources>

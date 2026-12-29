@@ -3,6 +3,9 @@ package com.local.filemanager.ui.browser
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.local.filemanager.data.ClipboardMode
+import com.local.filemanager.data.CompressOutcome
+import com.local.filemanager.data.DeleteResult
+import com.local.filemanager.data.EntryProperties
 import com.local.filemanager.data.FileClipboard
 import com.local.filemanager.data.FileEntry
 import com.local.filemanager.data.FileOperations
@@ -38,12 +41,29 @@ data class RenameDialogState(
   val busy: Boolean = false,
 )
 
+/** Pending delete confirmation; [names] lines up with [paths]. */
+data class DeleteDialogState(
+  val paths: List<String>,
+  val names: List<String>,
+) {
+  /** Set when exactly one item is being deleted, so the dialog can name it. */
+  val singleName: String? get() = if (paths.size == 1) names.firstOrNull() else null
+}
+
+/** Contents of the Properties dialog; [entries] is empty while sizes are still being measured. */
+data class PropertiesDialogState(
+  val entries: List<EntryProperties> = emptyList(),
+  val loading: Boolean = true,
+)
+
 /** One-off feedback from file operations, turned into a snackbar by the screen. */
 sealed interface BrowserEvent {
   data class ClipboardChanged(val cut: Boolean, val count: Int) : BrowserEvent
   data object ClipboardCleared : BrowserEvent
   data class PasteFinished(val result: PasteResult) : BrowserEvent
   data class Renamed(val newName: String) : BrowserEvent
+  data class Deleted(val result: DeleteResult) : BrowserEvent
+  data class Compressed(val outcome: CompressOutcome) : BrowserEvent
   data object Busy : BrowserEvent
 }
 
@@ -61,9 +81,11 @@ data class BrowserUiState(
   val hasAccess: Boolean = true,
   /** Paths of the rows currently selected in multi-select mode. */
   val selectedPaths: Set<String> = emptySet(),
-  /** True while a copy / cut / paste / rename is running in the background. */
+  /** True while a copy / cut / paste / rename / delete / compress is running in the background. */
   val busy: Boolean = false,
   val renameDialog: RenameDialogState? = null,
+  val deleteDialog: DeleteDialogState? = null,
+  val propertiesDialog: PropertiesDialogState? = null,
 ) {
   val selectedEntries: List<FileEntry>
     get() = entries.filter { it.path in selectedPaths }
@@ -270,6 +292,102 @@ class BrowserViewModel(
       val dialog = state.renameDialog ?: return@update state
       state.copy(busy = false, renameDialog = dialog.copy(error = error, busy = false))
     }
+  }
+
+  // ---- Delete / Compress / Properties ----
+
+  fun startDelete() {
+    val state = _uiState.value
+    if (state.busy) {
+      send(BrowserEvent.Busy)
+      return
+    }
+    val entries = rawEntries.filter { it.path in state.selectedPaths }
+    if (entries.isEmpty()) return
+    _uiState.update {
+      it.copy(
+        deleteDialog = DeleteDialogState(
+          paths = entries.map { entry -> entry.path },
+          names = entries.map { entry -> entry.name },
+        ),
+      )
+    }
+  }
+
+  fun dismissDeleteDialog() {
+    if (_uiState.value.busy) return
+    _uiState.update { if (it.deleteDialog == null) it else it.copy(deleteDialog = null) }
+  }
+
+  fun confirmDelete() {
+    val state = _uiState.value
+    val dialog = state.deleteDialog ?: return
+    if (state.busy) return
+    val paths = dialog.paths
+    _uiState.update { it.copy(busy = true, deleteDialog = null, selectedPaths = emptySet()) }
+    viewModelScope.launch {
+      // Runs to completion even if the user leaves this folder mid-delete.
+      val result = withContext(Dispatchers.IO + NonCancellable) {
+        val outcome = FileOperations.delete(paths)
+        if (outcome.deletedPaths.isNotEmpty()) {
+          FileClipboard.prune(outcome.deletedPaths)
+          // Rescan the folder too so MediaStore drops rows for deleted folders and their contents.
+          repository.notifyFilesChanged(outcome.deletedPaths + currentPath)
+        }
+        outcome
+      }
+      _uiState.update { it.copy(busy = false) }
+      reload(showLoading = false)
+      send(BrowserEvent.Deleted(result))
+    }
+  }
+
+  /** Zips the selected items into a new archive inside the current folder. */
+  fun compressSelected() {
+    val state = _uiState.value
+    if (state.busy) {
+      send(BrowserEvent.Busy)
+      return
+    }
+    val paths = rawEntries.filter { it.path in state.selectedPaths }.map { it.path }
+    if (paths.isEmpty()) return
+    _uiState.update { it.copy(busy = true, selectedPaths = emptySet()) }
+    viewModelScope.launch {
+      val outcome = withContext(Dispatchers.IO + NonCancellable) {
+        val result = FileOperations.compress(paths, File(currentPath))
+        result.zipPath?.let { repository.notifyFilesChanged(listOf(it)) }
+        result
+      }
+      _uiState.update { it.copy(busy = false) }
+      reload(showLoading = false)
+      send(BrowserEvent.Compressed(outcome))
+    }
+  }
+
+  /** Measures the selected items (recursively for folders) and shows them in the Properties dialog. */
+  fun showProperties() {
+    val state = _uiState.value
+    if (state.busy) {
+      send(BrowserEvent.Busy)
+      return
+    }
+    val paths = rawEntries.filter { it.path in state.selectedPaths }.map { it.path }
+    if (paths.isEmpty()) return
+    _uiState.update { it.copy(propertiesDialog = PropertiesDialogState(loading = true)) }
+    viewModelScope.launch {
+      val entries = withContext(Dispatchers.IO) { FileOperations.properties(paths) }
+      _uiState.update { current ->
+        if (current.propertiesDialog == null) {
+          current
+        } else {
+          current.copy(propertiesDialog = PropertiesDialogState(entries = entries, loading = false))
+        }
+      }
+    }
+  }
+
+  fun dismissPropertiesDialog() {
+    _uiState.update { if (it.propertiesDialog == null) it else it.copy(propertiesDialog = null) }
   }
 
   // ---- Loading ----

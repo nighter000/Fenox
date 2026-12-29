@@ -607,7 +607,7 @@ private val previewStats = AnalysisStats(
     LargeFile("holiday-backup.zip", "/Download/holiday-backup.zip", 322_122_547L, "/storage/emulated/0/Download/holiday-backup.zip"),
   ),
   cacheEntries = listOf(
-    CacheEntry("File Manager+", "com.local.filemanager", emptyList(), 52_428_800L, true),
+    CacheEntry("Fenox", "com.local.filemanager", emptyList(), 52_428_800L, true),
     CacheEntry("Gallery", "com.android.gallery", emptyList(), 31_457_280L, false),
     CacheEntry("Music", "com.android.music", emptyList(), 23_068_672L, false),
   ),

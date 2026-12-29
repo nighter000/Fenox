@@ -12,8 +12,11 @@ import kotlinx.serialization.Serializable
 /** Media category grid. [kind] is a [com.local.filemanager.data.MediaKind] name: Image / Audio / Video. */
 @Serializable data class Media(val kind: String) : NavKey
 
-/** Settings: appearance (manual light/dark theme) and about. */
+/** Settings: appearance (manual light/dark theme), transitions, language entry and about. */
 @Serializable data object Settings : NavKey
+
+/** Separate "Languages and input" menu for choosing the app display language. */
+@Serializable data object LanguageSettings : NavKey
 
 /** Built-in video player. [uri] is a content:// or file:// URI; [title] is the display name. */
 @Serializable data class VideoPlayer(val uri: String, val title: String? = null) : NavKey
