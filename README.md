@@ -1,4 +1,4 @@
-# File Manager+ (personal Android app)
+# Fenox, a simple file manager
 
 A Jetpack Compose file manager for Android, modeled after File Manager+
 (`com.alphainventor.filemanager`) — home dashboard, folder browser with
