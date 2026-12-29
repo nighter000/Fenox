@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
       val themeMode by settings.themeMode.collectAsStateWithLifecycle()
       val appLanguage by settings.appLanguage.collectAsStateWithLifecycle()
       val iconStyle by settings.iconStyle.collectAsStateWithLifecycle()
+      val folderColorArgb by settings.folderColorArgb.collectAsStateWithLifecycle()
       val darkTheme = themeMode == ThemeMode.Dark
 
       // Language is applied in attachBaseContext, so a new choice rebuilds the activity.
@@ -66,7 +67,7 @@ class MainActivity : ComponentActivity() {
         )
       }
 
-      FileManagerTheme(darkTheme = darkTheme, iconStyle = iconStyle) {
+      FileManagerTheme(darkTheme = darkTheme, iconStyle = iconStyle, folderColorArgb = folderColorArgb) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
           MainNavigation(settingsStore = settings)
         }

@@ -54,6 +54,7 @@ import com.local.filemanager.data.ThemeMode
 import com.local.filemanager.data.TransitionMode
 import com.local.filemanager.ui.icons.BackArrowGlyph
 import com.local.filemanager.ui.icons.ChevronRightGlyph
+import com.local.filemanager.ui.icons.PaletteGlyph
 import com.local.filemanager.ui.icons.StorageIcon
 import com.local.filemanager.ui.theme.FileManagerTheme
 import com.local.filemanager.ui.theme.FmAppBar
@@ -70,12 +71,9 @@ import com.local.filemanager.ui.theme.FmTileBorder
 @Composable
 fun SettingsScreen(
   themeMode: ThemeMode,
-  transitionMode: TransitionMode,
   appLanguage: AppLanguage,
-  iconStyle: IconStyle,
   onSelectTheme: (ThemeMode) -> Unit,
-  onSelectTransition: (TransitionMode) -> Unit,
-  onSelectIconStyle: (IconStyle) -> Unit,
+  onOpenCustomization: () -> Unit,
   onOpenLanguages: () -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
@@ -84,18 +82,15 @@ fun SettingsScreen(
   val versionName = remember {
     runCatching {
       context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }.getOrNull() ?: "1.7"
+    }.getOrNull() ?: "1.8"
   }
 
   SettingsContent(
     themeMode = themeMode,
-    transitionMode = transitionMode,
     appLanguage = appLanguage,
-    iconStyle = iconStyle,
     versionName = versionName,
     onSelectTheme = onSelectTheme,
-    onSelectTransition = onSelectTransition,
-    onSelectIconStyle = onSelectIconStyle,
+    onOpenCustomization = onOpenCustomization,
     onOpenLanguages = onOpenLanguages,
     onBack = onBack,
     modifier = modifier,
@@ -106,13 +101,10 @@ fun SettingsScreen(
 @Composable
 internal fun SettingsContent(
   themeMode: ThemeMode,
-  transitionMode: TransitionMode,
   appLanguage: AppLanguage,
-  iconStyle: IconStyle,
   versionName: String,
   onSelectTheme: (ThemeMode) -> Unit,
-  onSelectTransition: (TransitionMode) -> Unit,
-  onSelectIconStyle: (IconStyle) -> Unit,
+  onOpenCustomization: () -> Unit,
   onOpenLanguages: () -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
@@ -183,64 +175,55 @@ internal fun SettingsContent(
 
       Spacer(Modifier.height(6.dp))
 
-      SectionLabel(stringResource(R.string.settings_icons))
+      SectionLabel(stringResource(R.string.settings_customization))
       Surface(
         shape = RoundedCornerShape(3.dp),
         color = FmCardBg,
         border = BorderStroke(1.dp, FmTileBorder),
       ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-          IconStyleRow(
-            style = IconStyle.Default,
-            selected = iconStyle == IconStyle.Default,
-            title = stringResource(R.string.settings_icons_default),
-            subtitle = stringResource(R.string.settings_icons_default_desc),
-            onClick = { onSelectIconStyle(IconStyle.Default) },
-          )
-          HorizontalDivider(color = FmDivider, modifier = Modifier.padding(start = 66.dp))
-          IconStyleRow(
-            style = IconStyle.MaterialYou,
-            selected = iconStyle == IconStyle.MaterialYou,
-            title = stringResource(R.string.settings_icons_material_you),
-            subtitle = stringResource(R.string.settings_icons_material_you_desc),
-            onClick = { onSelectIconStyle(IconStyle.MaterialYou) },
-          )
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenCustomization)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          val chipBorder = FmChipBorder
+          Box(
+            modifier = Modifier
+              .size(34.dp, 38.dp)
+              .drawBehind {
+                drawRoundRect(
+                  color = chipBorder,
+                  size = size,
+                  cornerRadius = CornerRadius(size.width * 0.2f, size.width * 0.2f),
+                  style = Stroke(width = 1.dp.toPx()),
+                )
+              },
+            contentAlignment = Alignment.Center,
+          ) {
+            PaletteGlyph(modifier = Modifier.size(20.dp), tint = FmTeal)
+          }
+          Spacer(Modifier.width(12.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.settings_customization),
+              fontSize = 16.sp,
+              fontWeight = FontWeight.Normal,
+              color = FmTextPrimary,
+            )
+            Spacer(Modifier.height(1.dp))
+            Text(
+              text = stringResource(R.string.settings_customization_desc),
+              fontSize = 12.5.sp,
+              lineHeight = 16.sp,
+              color = FmTextSecondary,
+            )
+          }
+          Spacer(Modifier.width(10.dp))
+          ChevronRightGlyph(tint = FmTextSecondary)
         }
       }
-
-      Spacer(Modifier.height(6.dp))
-
-      SectionLabel(stringResource(R.string.settings_transitions))
-      Surface(
-        shape = RoundedCornerShape(3.dp),
-        color = FmCardBg,
-        border = BorderStroke(1.dp, FmTileBorder),
-      ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-          TransitionRow(
-            mode = TransitionMode.Fade,
-            selected = transitionMode == TransitionMode.Fade,
-            title = stringResource(R.string.settings_transition_fade),
-            subtitle = stringResource(R.string.settings_transition_fade_desc),
-            onClick = { onSelectTransition(TransitionMode.Fade) },
-          )
-          HorizontalDivider(color = FmDivider, modifier = Modifier.padding(start = 66.dp))
-          TransitionRow(
-            mode = TransitionMode.Instant,
-            selected = transitionMode == TransitionMode.Instant,
-            title = stringResource(R.string.settings_transition_instant),
-            subtitle = stringResource(R.string.settings_transition_instant_desc),
-            onClick = { onSelectTransition(TransitionMode.Instant) },
-          )
-        }
-      }
-      Text(
-        text = stringResource(R.string.settings_transition_note),
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        color = FmTextSecondary,
-        modifier = Modifier.padding(horizontal = 4.dp),
-      )
 
       Spacer(Modifier.height(6.dp))
 
@@ -336,7 +319,7 @@ internal fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun IconStyleRow(
+internal fun IconStyleRow(
   style: IconStyle,
   selected: Boolean,
   title: String,
@@ -429,7 +412,7 @@ private fun ThemeRow(
 }
 
 @Composable
-private fun TransitionRow(
+internal fun TransitionRow(
   mode: TransitionMode,
   selected: Boolean,
   title: String,
@@ -647,13 +630,10 @@ fun SettingsScreenPreview() {
   FileManagerTheme {
     SettingsContent(
       themeMode = ThemeMode.Light,
-      transitionMode = TransitionMode.Fade,
       appLanguage = AppLanguage.System,
-      iconStyle = IconStyle.Default,
-      versionName = "1.7",
+      versionName = "1.8",
       onSelectTheme = {},
-      onSelectTransition = {},
-      onSelectIconStyle = {},
+      onOpenCustomization = {},
       onOpenLanguages = {},
       onBack = {},
     )
@@ -666,13 +646,10 @@ fun SettingsScreenDarkPreview() {
   FileManagerTheme(darkTheme = true) {
     SettingsContent(
       themeMode = ThemeMode.Dark,
-      transitionMode = TransitionMode.Instant,
       appLanguage = AppLanguage.Romanian,
-      iconStyle = IconStyle.MaterialYou,
-      versionName = "1.7",
+      versionName = "1.8",
       onSelectTheme = {},
-      onSelectTransition = {},
-      onSelectIconStyle = {},
+      onOpenCustomization = {},
       onOpenLanguages = {},
       onBack = {},
     )

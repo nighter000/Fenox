@@ -209,6 +209,15 @@
     <string name="settings_theme_dark_desc">Low-light friendly dark colors</string>
     <string name="settings_theme_note">The theme changes only when you pick it here. It never switches automatically.</string>
     <string name="settings_icons">Icons</string>
+    <string name="settings_customization">Customization</string>
+    <string name="settings_customization_desc">Icons, transitions &amp; folder color</string>
+    <string name="settings_folder_color">Folder color</string>
+    <string name="settings_folder_color_note">Pick any preset or use the RGB sliders and hex code to choose any color for your folders.</string>
+    <string name="settings_folder_color_reset">Reset</string>
+    <string name="settings_folder_color_hex">Hex color</string>
+    <string name="settings_folder_color_red">R</string>
+    <string name="settings_folder_color_green">G</string>
+    <string name="settings_folder_color_blue">B</string>
     <string name="settings_icons_default">Default</string>
     <string name="settings_icons_default_desc">Classic colorful Fenox icons</string>
     <string name="settings_icons_material_you">Material You</string>

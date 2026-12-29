@@ -24,6 +24,9 @@ import kotlinx.serialization.Serializable
 /** Separate "Languages and input" menu for choosing the app display language. */
 @Serializable data object LanguageSettings : NavKey
 
+/** Separate "Customization" menu for icons, transitions, and custom folder color. */
+@Serializable data object CustomizationSettings : NavKey
+
 /** Built-in video player. [uri] is a content:// or file:// URI; [title] is the display name. */
 @Serializable data class VideoPlayer(val uri: String, val title: String? = null) : NavKey
 

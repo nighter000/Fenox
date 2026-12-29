@@ -216,6 +216,15 @@
     <string name="settings_theme_dark_desc">Culori întunecate, potrivite pentru lumină slabă</string>
     <string name="settings_theme_note">Tema se schimbă doar când o alegi aici. Nu comută niciodată automat.</string>
     <string name="settings_icons">Pictograme</string>
+    <string name="settings_customization">Personalizare</string>
+    <string name="settings_customization_desc">Pictograme, tranziții și culoarea dosarelor</string>
+    <string name="settings_folder_color">Culoarea dosarelor</string>
+    <string name="settings_folder_color_note">Alege o presetare sau folosește glisoarele RGB și codul hex pentru orice culoare.</string>
+    <string name="settings_folder_color_reset">Resetează</string>
+    <string name="settings_folder_color_hex">Cod hex</string>
+    <string name="settings_folder_color_red">R</string>
+    <string name="settings_folder_color_green">G</string>
+    <string name="settings_folder_color_blue">B</string>
     <string name="settings_icons_default">Implicite</string>
     <string name="settings_icons_default_desc">Pictogramele clasice colorate Fenox</string>
     <string name="settings_icons_material_you">Material You</string>

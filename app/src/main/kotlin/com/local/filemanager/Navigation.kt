@@ -49,6 +49,7 @@ import com.local.filemanager.ui.player.AudioPlayerScreen
 import com.local.filemanager.ui.player.MiniPlayerBar
 import com.local.filemanager.ui.player.VideoPlayerScreen
 import com.local.filemanager.ui.player.VideoPlayerViewModel
+import com.local.filemanager.ui.settings.CustomizationScreen
 import com.local.filemanager.ui.settings.LanguageSettingsScreen
 import com.local.filemanager.ui.settings.SettingsScreen
 
@@ -182,18 +183,27 @@ fun MainNavigation(settingsStore: SettingsStore) {
             }
             entry<Settings> {
               val themeMode by settingsStore.themeMode.collectAsStateWithLifecycle()
-              val settingsTransition by settingsStore.transitionMode.collectAsStateWithLifecycle()
               val appLanguage by settingsStore.appLanguage.collectAsStateWithLifecycle()
-              val iconStyle by settingsStore.iconStyle.collectAsStateWithLifecycle()
               SettingsScreen(
                 themeMode = themeMode,
-                transitionMode = settingsTransition,
                 appLanguage = appLanguage,
-                iconStyle = iconStyle,
                 onSelectTheme = settingsStore::setThemeMode,
-                onSelectTransition = settingsStore::setTransitionMode,
-                onSelectIconStyle = settingsStore::setIconStyle,
+                onOpenCustomization = { backStack.add(CustomizationSettings) },
                 onOpenLanguages = { backStack.add(LanguageSettings) },
+                onBack = { goBack() },
+              )
+            }
+            entry<CustomizationSettings> {
+              val iconStyle by settingsStore.iconStyle.collectAsStateWithLifecycle()
+              val settingsTransition by settingsStore.transitionMode.collectAsStateWithLifecycle()
+              val folderColorArgb by settingsStore.folderColorArgb.collectAsStateWithLifecycle()
+              CustomizationScreen(
+                iconStyle = iconStyle,
+                transitionMode = settingsTransition,
+                folderColorArgb = folderColorArgb,
+                onSelectIconStyle = settingsStore::setIconStyle,
+                onSelectTransition = settingsStore::setTransitionMode,
+                onSelectFolderColor = settingsStore::setFolderColorArgb,
                 onBack = { goBack() },
               )
             }

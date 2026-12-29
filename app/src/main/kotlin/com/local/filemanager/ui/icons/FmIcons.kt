@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
 import com.local.filemanager.data.AnalysisCategory
 import com.local.filemanager.data.MediaKind
+import com.local.filemanager.ui.theme.LocalFolderColor
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
@@ -425,9 +426,28 @@ fun NetworkAccessIcon(modifier: Modifier = Modifier) = Canvas(modifier.size(64.d
 
 enum class FolderBadge { None, Camera, Download, Film, Music, Picture, Document, Archive, Bell, Apps }
 
+private fun shadeColor(color: Color, factor: Float): Color = Color(
+  red = (color.red * factor).coerceIn(0f, 1f),
+  green = (color.green * factor).coerceIn(0f, 1f),
+  blue = (color.blue * factor).coerceIn(0f, 1f),
+  alpha = color.alpha,
+)
+
+private fun tintTowardWhite(color: Color, amount: Float): Color = Color(
+  red = (color.red + (1f - color.red) * amount).coerceIn(0f, 1f),
+  green = (color.green + (1f - color.green) * amount).coerceIn(0f, 1f),
+  blue = (color.blue + (1f - color.blue) * amount).coerceIn(0f, 1f),
+  alpha = color.alpha,
+)
+
 /** Two-tone folder used in browser rows, with an optional small glyph badge. */
 @Composable
-fun FolderRowIcon(modifier: Modifier = Modifier, badge: FolderBadge = FolderBadge.None) =
+fun FolderRowIcon(modifier: Modifier = Modifier, badge: FolderBadge = FolderBadge.None) {
+  val customColor = LocalFolderColor.current
+  val backTop = customColor?.let { shadeColor(it, 0.86f) } ?: Color(0xFFF5AA30)
+  val backBottom = customColor?.let { shadeColor(it, 0.72f) } ?: Color(0xFFDD8A10)
+  val frontTop = customColor?.let { tintTowardWhite(it, 0.16f) } ?: Color(0xFFFFD46C)
+  val frontBottom = customColor ?: Color(0xFFF7B22B)
   Canvas(modifier.size(46.dp)) {
     frame {
       // Ground shadow
@@ -447,10 +467,10 @@ fun FolderRowIcon(modifier: Modifier = Modifier, badge: FolderBadge = FolderBadg
         quadraticTo(2.5f, 17f, 5f, 17f)
         close()
       }
-      drawPath(back, brush = vGrad(Color(0xFFF5AA30), Color(0xFFDD8A10), top = 17f, bottom = 58f))
+      drawPath(back, brush = vGrad(backTop, backBottom, top = 17f, bottom = 58f))
       // Front panel
       drawRoundRect(
-        brush = vGrad(Color(0xFFFFD46C), Color(0xFFF7B22B), top = 27f, bottom = 58f),
+        brush = vGrad(frontTop, frontBottom, top = 27f, bottom = 58f),
         topLeft = Offset(2.5f, 27f),
         size = Size(59f, 31.5f),
         cornerRadius = corner(4f),
@@ -465,6 +485,7 @@ fun FolderRowIcon(modifier: Modifier = Modifier, badge: FolderBadge = FolderBadg
       }
     }
   }
+}
 
 private fun DrawScope.drawBadgeGlyph(badge: FolderBadge, cx: Float, cy: Float) {
   when (badge) {
@@ -999,6 +1020,19 @@ fun ClockCrumbIcon(modifier: Modifier = Modifier, tint: Color = Color(0xFF7B8C9C
     drawCircle(color = tint, radius = 9.2f, center = Offset(12f, 12f), style = Stroke(width = 1.9f))
     drawLine(color = tint, start = Offset(12f, 12f), end = Offset(12f, 7.2f), strokeWidth = 1.9f, cap = StrokeCap.Round)
     drawLine(color = tint, start = Offset(12f, 12f), end = Offset(16.2f, 14.4f), strokeWidth = 1.9f, cap = StrokeCap.Round)
+  }
+}
+
+/** Artist palette glyph for the Customization entry in Settings. */
+@Composable
+fun PaletteGlyph(modifier: Modifier = Modifier, tint: Color = Color(0xFF2AB5A2)) = Canvas(modifier.size(22.dp)) {
+  frame24 {
+    val body = Stroke(width = 1.8f)
+    drawCircle(tint, radius = 8.8f, center = Offset(12f, 12f), style = body)
+    drawCircle(tint, radius = 1.5f, center = Offset(8.5f, 10.5f))
+    drawCircle(tint, radius = 1.5f, center = Offset(11.6f, 7.6f))
+    drawCircle(tint, radius = 1.5f, center = Offset(15.6f, 9.6f))
+    drawCircle(tint, radius = 1.9f, center = Offset(14.5f, 15.2f))
   }
 }
 

@@ -101,6 +101,7 @@ import com.local.filemanager.ui.theme.FmTextPrimary
 import com.local.filemanager.ui.theme.FmTextSecondary
 import com.local.filemanager.ui.theme.FmTileBorder
 import com.local.filemanager.ui.theme.LocalFmPalette
+import com.local.filemanager.ui.theme.LocalFolderColor
 import com.local.filemanager.ui.theme.LocalIconStyle
 import com.local.filemanager.ui.theme.FmTeal
 import com.local.filemanager.ui.theme.FmWarnBody
@@ -374,7 +375,12 @@ private fun BookmarkCard(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       if (LocalIconStyle.current == IconStyle.MaterialYou) {
-        val colors = materialYouTileColors()
+        val customFolder = LocalFolderColor.current
+        val colors = if (customFolder != null) {
+          customFolder.copy(alpha = 0.22f) to customFolder
+        } else {
+          materialYouTileColors()
+        }
         Box(
           modifier = Modifier
             .size(26.dp)

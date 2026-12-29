@@ -60,6 +60,10 @@ class SettingsStore private constructor(context: Context) {
   /** Icon pack displayed on Home category tiles. */
   val iconStyle: StateFlow<IconStyle> = _iconStyle.asStateFlow()
 
+  private val _folderColorArgb = MutableStateFlow(readFolderColorArgb())
+  /** Custom folder color as opaque ARGB (0xFFRRGGBB), or null for default amber. */
+  val folderColorArgb: StateFlow<Int?> = _folderColorArgb.asStateFlow()
+
   private val _bookmarks = MutableStateFlow(readBookmarks())
   /** Folder paths bookmarked by the user, newest first. */
   val bookmarks: StateFlow<List<String>> = _bookmarks.asStateFlow()
@@ -107,6 +111,17 @@ class SettingsStore private constructor(context: Context) {
     if (_iconStyle.value == style) return
     prefs.edit().putString(KEY_ICON_STYLE, style.name).apply()
     _iconStyle.value = style
+  }
+
+  fun setFolderColorArgb(argb: Int?) {
+    val normalized = argb?.or(0xFF000000.toInt())
+    if (_folderColorArgb.value == normalized) return
+    if (normalized == null) {
+      prefs.edit().remove(KEY_FOLDER_COLOR).apply()
+    } else {
+      prefs.edit().putInt(KEY_FOLDER_COLOR, normalized).apply()
+    }
+    _folderColorArgb.value = normalized
   }
 
   /** Adds [path] to the bookmarks; returns false when it was already bookmarked. */
@@ -167,6 +182,9 @@ class SettingsStore private constructor(context: Context) {
     return IconStyle.entries.firstOrNull { it.name == stored } ?: IconStyle.Default
   }
 
+  private fun readFolderColorArgb(): Int? =
+    if (prefs.contains(KEY_FOLDER_COLOR)) prefs.getInt(KEY_FOLDER_COLOR, 0) or 0xFF000000.toInt() else null
+
   private fun readNewFilesClearedAtMs(): Long =
     prefs.getLong(KEY_NEW_FILES_CLEARED_AT, 0L).coerceAtLeast(0L)
 
@@ -197,6 +215,7 @@ class SettingsStore private constructor(context: Context) {
     private const val KEY_GRID_COLUMNS = "media_grid_columns"
     private const val KEY_MEDIA_VIEW_MODE_PREFIX = "media_view_mode_"
     private const val KEY_ICON_STYLE = "icon_style"
+    private const val KEY_FOLDER_COLOR = "folder_color_argb"
     private const val KEY_BOOKMARKS = "bookmarks"
     private const val KEY_NEW_FILES_CLEARED_AT = "new_files_cleared_at_ms"
 
