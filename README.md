@@ -1,6 +1,5 @@
 # Fenox, a simple file manager
-<img src="https://github.com/nighter000/Fenox/blob/main/screenshots/IMG_20261230_185452.jpg" width="194" alt=""> <img src="https://github.com/nighter000/Fenox/blob/main/screenshots/IMG_20261230_185525.jpg" width="194" alt=""> <img src="https://github.com/nighter000/Fenox/blob/main/screenshots/IMG_20261230_185614.jpg" width="194" alt=""> <img src="https://github.com/nighter000/Fenox/blob/main/screenshots/IMG_20261230_185557.jpg" width="194" alt=""> <img src="https://github.com/nighter000/Fenox/blob/main/screenshots/IMG_20261230_185608.jpg" width="194" alt=""> 
-
+<img src="https://github.com/nighter000/Fenox/blob/main/screenshots/IMG_20261230_185452.jpg" width="194" alt=""> <img src="https://github.com/nighter000/Fenox/blob/main/screenshots/IMG_20261230_185525.jpg" width="194" alt=""> <img src="https://github.com/nighter000/Fenox/blob/main/screenshots/IMG_20261230_185614.jpg" width="194" alt=""> <img src="https://github.com/nighter000/Fenox/blob/main/screenshots/IMG_20261230_185557.jpg" width="194" alt=""> 
 
 A Jetpack Compose file manager for Android, modeled after File Manager+
 (`com.alphainventor.filemanager`) — home dashboard, folder browser with
