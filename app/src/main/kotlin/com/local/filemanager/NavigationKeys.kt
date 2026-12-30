@@ -27,6 +27,12 @@ import kotlinx.serialization.Serializable
 /** Separate "Customization" menu for icons, transitions, and custom folder color. */
 @Serializable data object CustomizationSettings : NavKey
 
+/** Cloud locations screen with Add Cloud picker (WebDAV + Android SAF providers). */
+@Serializable data object Cloud : NavKey
+
+/** Browser for a connected cloud account identified by [accountId]. */
+@Serializable data class CloudBrowser(val accountId: String) : NavKey
+
 /** Built-in video player. [uri] is a content:// or file:// URI; [title] is the display name. */
 @Serializable data class VideoPlayer(val uri: String, val title: String? = null) : NavKey
 

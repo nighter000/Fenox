@@ -217,7 +217,11 @@
     <string name="settings_theme_note">Tema se schimbă doar când o alegi aici. Nu comută niciodată automat.</string>
     <string name="settings_icons">Pictograme</string>
     <string name="settings_customization">Personalizare</string>
-    <string name="settings_customization_desc">Pictograme, tranziții și culoarea dosarelor</string>
+    <string name="settings_customization_desc">Culori temă, pictograme, tranziții și culoarea dosarelor</string>
+    <string name="settings_color_palette">Culori Material You (M3)</string>
+    <string name="settings_material_you_theme">Culori dinamice din fundal</string>
+    <string name="settings_material_you_theme_desc">Aplică culorile Material You în toată aplicația (Android 12+, alternativă teal pe versiuni mai vechi)</string>
+    <string name="settings_material_you_theme_note">Folosește paleta fundalului pentru bare, carduri, butoane și accente, păstrând alegerea manuală Luminos/Întunecat.</string>
     <string name="settings_folder_color">Culoarea dosarelor</string>
     <string name="settings_folder_color_note">Alege o presetare sau folosește glisoarele RGB și codul hex pentru orice culoare.</string>
     <string name="settings_folder_color_reset">Resetează</string>
@@ -243,7 +247,41 @@
     <string name="settings_about">Despre</string>
     <string name="settings_version">Versiunea %1$s</string>
     <string name="settings_made_by">Creat de Nighter</string>
-    <string name="settings_privacy">Totul rămâne pe acest dispozitiv. Fără acces la rețea, fără analize.</string>
+    <string name="settings_privacy">Totul rămâne pe acest dispozitiv. Fără trackere, fără reclame.</string>
+
+    <!-- Cloud -->
+    <string name="cloud_title">Cloud</string>
+    <string name="cloud_add_location">Adaugă o locație cloud</string>
+    <string name="cloud_add_title">Adaugă Cloud</string>
+    <string name="cloud_empty">Nicio locație cloud conectată încă</string>
+    <string name="cloud_server_url">URL server</string>
+    <string name="cloud_display_name">Nume afișat</string>
+    <string name="cloud_username">Utilizator</string>
+    <string name="cloud_password">Parolă / Parolă aplicație</string>
+    <string name="cloud_connect">Conectează</string>
+    <string name="cloud_cancel">Anulează</string>
+    <string name="cloud_remove">Elimină</string>
+    <string name="cloud_removed">Eliminat „%1$s”</string>
+    <string name="cloud_added">Conectat „%1$s”</string>
+    <string name="cloud_oauth_note">%1$s necesită date OAuth pentru conectare directă. Conectează-l prin selectorul Android sau introdu un URL WebDAV.</string>
+    <string name="cloud_use_folder_picker">Alege prin Android</string>
+    <string name="cloud_use_webdav">Folosește URL WebDAV</string>
+    <string name="cloud_error_url">Introdu un URL valid http:// sau https://</string>
+    <string name="cloud_error_connect">Conectare eșuată: %1$s</string>
+    <string name="cloud_download_done">Salvat în Descărcări: %1$s</string>
+    <string name="cloud_download_failed">Descărcare eșuată: %1$s</string>
+    <string name="cloud_downloading">Se descarcă %1$s…</string>
+    <string name="cloud_empty_folder">Acest dosar cloud este gol</string>
+    <string name="cloud_remove_title">Elimini locația cloud?</string>
+    <string name="cloud_remove_message">Elimini „%1$s” din Fenox? Nu se vor șterge fișiere de pe server.</string>
+    <string name="cloud_provider_dropbox">Dropbox</string>
+    <string name="cloud_provider_gdrive">Google Drive</string>
+    <string name="cloud_provider_onedrive">OneDrive</string>
+    <string name="cloud_provider_box">Box</string>
+    <string name="cloud_provider_nextcloud">Nextcloud</string>
+    <string name="cloud_provider_pcloud">pCloud</string>
+    <string name="cloud_provider_yandex">Yandex</string>
+    <string name="cloud_type_saf">Furnizor dispozitiv</string>
 
     <!-- Built-in players -->
     <string name="player_video_title">Video</string>

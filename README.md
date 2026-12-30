@@ -1,8 +1,4 @@
 # Fenox, a simple file manager
-<img width="421" height="902" alt="FENOX 3" src="https://github.com/user-attachments/assets/9eedde65-154e-4b3d-b323-2886d72c3356" />
-<img width="431" height="890" alt="FOLDARE NOI" src="https://github.com/user-attachments/assets/c88fc826-f89f-4764-90c9-fc9ed97a324b" />
-<img width="427" height="912" alt="MENIU NOU" src="https://github.com/user-attachments/assets/ef093bd1-e155-4bdb-8056-163b434794e6" />
-<img width="426" height="903" alt="FENOX 1" src="https://github.com/user-attachments/assets/6750f81e-3d26-4615-bcda-0f312e4c7d4c" />
 
 A Jetpack Compose file manager for Android, modeled after File Manager+
 (`com.alphainventor.filemanager`) — home dashboard, folder browser with
@@ -43,7 +39,7 @@ the Android CLI tools + Gradle.
     progress bar shows while a paste is running, and copy/cut/paste keep running
     even if you leave the folder. Copying into the same folder creates numbered
     copies.
-  - *Rename* — dialog with the base name pre-selected (extension kept for
+  - Rename — dialog with the base name pre-selected (extension kept for
     files, whole name for folders), so typing replaces just the name; validates
     empty/invalid names and existing names ("An item named … already exists")
     inline with Material error colours, and updates the media library.
@@ -108,13 +104,14 @@ the Android CLI tools + Gradle.
   return to the app. Background audio uses `FOREGROUND_SERVICE`,
   `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and `POST_NOTIFICATIONS` (the media
   notification is exempt from the runtime permission prompt on Android 13+).
-- Privacy — the app  contains no analytics or ads everything runs on-device.
- 
-    The Media3libraries add only `ACCESS_NETWORK_STATE` (connectivity status, used by
-  ExoPlayer's bandwidth meter) and `WAKE_LOCK` to the merged manifest. Share
-  with / Open with hand out temporary read access to single files through the
-  non-exported `FileProvider` (`${applicationId}.fileprovider`, limited to
-  external storage) only to the app you pick.
+- **Privacy** — no trackers or ads. The app declares the `INTERNET` permission
+  **only** for user-initiated cloud connections (WebDAV servers); otherwise it
+  stays completely offline on-device. The Media3 libraries add only
+  `ACCESS_NETWORK_STATE` (connectivity status, used by ExoPlayer's bandwidth
+  meter) and `WAKE_LOCK` to the merged manifest. Share with / Open with hand
+  out temporary read access to single files through the non-exported
+  `FileProvider` (`${applicationId}.fileprovider`, limited to external storage)
+  only to the app you pick.
 - Languages — English default, Simplified Chinese (`values-zh-rCN`) matching
   the reference screenshots when the phone language is Chinese.
 - App icon — teal gradient adaptive icon with an orange folder, white sheet

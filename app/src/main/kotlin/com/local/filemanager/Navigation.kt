@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.local.filemanager.data.CloudStore
 import com.local.filemanager.data.FileRepository
 import com.local.filemanager.data.MediaKind
 import com.local.filemanager.data.MediaViewMode
@@ -37,6 +38,8 @@ import com.local.filemanager.ui.analysis.AnalysisScreen
 import com.local.filemanager.ui.analysis.AnalysisViewModel
 import com.local.filemanager.ui.browser.BrowserScreen
 import com.local.filemanager.ui.browser.BrowserViewModel
+import com.local.filemanager.ui.cloud.CloudBrowserScreen
+import com.local.filemanager.ui.cloud.CloudScreen
 import com.local.filemanager.ui.home.HomeScreen
 import com.local.filemanager.ui.home.HomeViewModel
 import com.local.filemanager.ui.media.MediaScreen
@@ -58,6 +61,7 @@ fun MainNavigation(settingsStore: SettingsStore) {
   val backStack = rememberNavBackStack(Home)
   val context = LocalContext.current
   val appContext = context.applicationContext
+  val cloudStore = CloudStore.get(appContext)
   val activity = context as? Activity
   val currentKey = backStack.lastOrNull()
   val playback by AudioPlayback.state.collectAsStateWithLifecycle()
@@ -110,6 +114,7 @@ fun MainNavigation(settingsStore: SettingsStore) {
                 onOpenMedia = { kind -> backStack.add(Media(kind.name)) },
                 onOpenNewFiles = { backStack.add(NewFiles) },
                 onOpenRecycleBin = { backStack.add(RecycleBin) },
+                onOpenCloud = { backStack.add(Cloud) },
                 onOpenSettings = { backStack.add(Settings) },
                 viewModel = vm,
                 bookmarks = bookmarks,
@@ -181,6 +186,20 @@ fun MainNavigation(settingsStore: SettingsStore) {
                 onNavigateHome = { goHome() },
               )
             }
+            entry<Cloud> {
+              CloudScreen(
+                cloudStore = cloudStore,
+                onOpenAccount = { id -> backStack.add(CloudBrowser(id)) },
+                onBack = { goBack() },
+              )
+            }
+            entry<CloudBrowser> { key ->
+              CloudBrowserScreen(
+                cloudStore = cloudStore,
+                accountId = key.accountId,
+                onBack = { goBack() },
+              )
+            }
             entry<Settings> {
               val themeMode by settingsStore.themeMode.collectAsStateWithLifecycle()
               val appLanguage by settingsStore.appLanguage.collectAsStateWithLifecycle()
@@ -197,13 +216,16 @@ fun MainNavigation(settingsStore: SettingsStore) {
               val iconStyle by settingsStore.iconStyle.collectAsStateWithLifecycle()
               val settingsTransition by settingsStore.transitionMode.collectAsStateWithLifecycle()
               val folderColorArgb by settingsStore.folderColorArgb.collectAsStateWithLifecycle()
+              val materialYouColors by settingsStore.materialYouColors.collectAsStateWithLifecycle()
               CustomizationScreen(
                 iconStyle = iconStyle,
                 transitionMode = settingsTransition,
                 folderColorArgb = folderColorArgb,
+                materialYouColors = materialYouColors,
                 onSelectIconStyle = settingsStore::setIconStyle,
                 onSelectTransition = settingsStore::setTransitionMode,
                 onSelectFolderColor = settingsStore::setFolderColorArgb,
+                onToggleMaterialYouColors = settingsStore::setMaterialYouColors,
                 onBack = { goBack() },
               )
             }

@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
       val appLanguage by settings.appLanguage.collectAsStateWithLifecycle()
       val iconStyle by settings.iconStyle.collectAsStateWithLifecycle()
       val folderColorArgb by settings.folderColorArgb.collectAsStateWithLifecycle()
+      val materialYouColors by settings.materialYouColors.collectAsStateWithLifecycle()
       val darkTheme = themeMode == ThemeMode.Dark
 
       // Language is applied in attachBaseContext, so a new choice rebuilds the activity.
@@ -57,8 +58,13 @@ class MainActivity : ComponentActivity() {
 
       // System bars follow the user's theme choice (never the system dark mode).
       SideEffect {
+        val lightStatusBarIcons = if (materialYouColors) !darkTheme else false
         enableEdgeToEdge(
-          statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+          statusBarStyle = if (lightStatusBarIcons) {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+          } else {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+          },
           navigationBarStyle = if (darkTheme) {
             SystemBarStyle.dark(Color.TRANSPARENT)
           } else {
@@ -67,7 +73,12 @@ class MainActivity : ComponentActivity() {
         )
       }
 
-      FileManagerTheme(darkTheme = darkTheme, iconStyle = iconStyle, folderColorArgb = folderColorArgb) {
+      FileManagerTheme(
+        darkTheme = darkTheme,
+        iconStyle = iconStyle,
+        folderColorArgb = folderColorArgb,
+        materialYouColors = materialYouColors,
+      ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
           MainNavigation(settingsStore = settings)
         }

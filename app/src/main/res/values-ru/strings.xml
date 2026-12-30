@@ -224,7 +224,11 @@
     <string name="settings_theme_note">Тема меняется только при выборе здесь. Она никогда не переключается автоматически.</string>
     <string name="settings_icons">Значки</string>
     <string name="settings_customization">Оформление и стиль</string>
-    <string name="settings_customization_desc">Значки, переходы и цвет папок</string>
+    <string name="settings_customization_desc">Цвета темы, значки, переходы и цвет папок</string>
+    <string name="settings_color_palette">Цвета Material You (M3)</string>
+    <string name="settings_material_you_theme">Динамические цвета обоев</string>
+    <string name="settings_material_you_theme_desc">Применять цвета Material You ко всему приложению (Android 12+, бирюзовая палитра на старых версиях)</string>
+    <string name="settings_material_you_theme_note">Использует палитру обоев для фона, панелей, карточек, кнопок и акцентов, сохраняя ручной выбор светлой или тёмной темы.</string>
     <string name="settings_folder_color">Цвет папок</string>
     <string name="settings_folder_color_note">Выберите готовый цвет или настройте любой оттенок с помощью ползунков RGB и HEX-кода.</string>
     <string name="settings_folder_color_reset">Сбросить</string>
@@ -250,7 +254,41 @@
     <string name="settings_about">О приложении</string>
     <string name="settings_version">Версия %1$s</string>
     <string name="settings_made_by">Создано Nighter</string>
-    <string name="settings_privacy">Всё остаётся на этом устройстве. Без доступа к сети и аналитики.</string>
+    <string name="settings_privacy">Всё остаётся на этом устройстве. Без трекеров и рекламы.</string>
+
+    <!-- Cloud -->
+    <string name="cloud_title">Облако</string>
+    <string name="cloud_add_location">Добавить облачное хранилище</string>
+    <string name="cloud_add_title">Добавить облако</string>
+    <string name="cloud_empty">Облачные хранилища ещё не подключены</string>
+    <string name="cloud_server_url">URL сервера</string>
+    <string name="cloud_display_name">Отображаемое имя</string>
+    <string name="cloud_username">Имя пользователя</string>
+    <string name="cloud_password">Пароль / Пароль приложения</string>
+    <string name="cloud_connect">Подключить</string>
+    <string name="cloud_cancel">Отмена</string>
+    <string name="cloud_remove">Удалить</string>
+    <string name="cloud_removed">Удалено «%1$s»</string>
+    <string name="cloud_added">Подключено «%1$s»</string>
+    <string name="cloud_oauth_note">%1$s требует учётные данные OAuth для прямого входа. Подключите через системный выбор папок Android или введите адрес WebDAV.</string>
+    <string name="cloud_use_folder_picker">Выбрать через Android</string>
+    <string name="cloud_use_webdav">Ввести URL WebDAV</string>
+    <string name="cloud_error_url">Введите корректный URL http:// или https://</string>
+    <string name="cloud_error_connect">Не удалось подключиться: %1$s</string>
+    <string name="cloud_download_done">Сохранено в Загрузки: %1$s</string>
+    <string name="cloud_download_failed">Ошибка загрузки: %1$s</string>
+    <string name="cloud_downloading">Загрузка %1$s…</string>
+    <string name="cloud_empty_folder">Эта облачная папка пуста</string>
+    <string name="cloud_remove_title">Удалить облачное хранилище?</string>
+    <string name="cloud_remove_message">Удалить «%1$s» из Fenox? Файлы на сервере не будут удалены.</string>
+    <string name="cloud_provider_dropbox">Dropbox</string>
+    <string name="cloud_provider_gdrive">Google Drive</string>
+    <string name="cloud_provider_onedrive">OneDrive</string>
+    <string name="cloud_provider_box">Box</string>
+    <string name="cloud_provider_nextcloud">Nextcloud</string>
+    <string name="cloud_provider_pcloud">pCloud</string>
+    <string name="cloud_provider_yandex">Yandex</string>
+    <string name="cloud_type_saf">Провайдер устройства</string>
 
     <!-- Built-in players -->
     <string name="player_video_title">Видео</string>

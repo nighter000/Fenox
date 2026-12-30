@@ -343,7 +343,7 @@ fun VideoPlayerScreen(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           IconButton(onClick = { touch(); onBack() }) {
-            BackArrowGlyph()
+            BackArrowGlyph(tint = Color.White)
           }
           Text(
             text = viewModel.title ?: stringResource(R.string.player_video_title),

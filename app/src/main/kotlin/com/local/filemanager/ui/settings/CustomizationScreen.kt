@@ -29,6 +29,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -89,9 +91,11 @@ fun CustomizationScreen(
   iconStyle: IconStyle,
   transitionMode: TransitionMode,
   folderColorArgb: Int?,
+  materialYouColors: Boolean,
   onSelectIconStyle: (IconStyle) -> Unit,
   onSelectTransition: (TransitionMode) -> Unit,
   onSelectFolderColor: (Int?) -> Unit,
+  onToggleMaterialYouColors: (Boolean) -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -99,9 +103,11 @@ fun CustomizationScreen(
     iconStyle = iconStyle,
     transitionMode = transitionMode,
     folderColorArgb = folderColorArgb,
+    materialYouColors = materialYouColors,
     onSelectIconStyle = onSelectIconStyle,
     onSelectTransition = onSelectTransition,
     onSelectFolderColor = onSelectFolderColor,
+    onToggleMaterialYouColors = onToggleMaterialYouColors,
     onBack = onBack,
     modifier = modifier,
   )
@@ -113,9 +119,11 @@ internal fun CustomizationContent(
   iconStyle: IconStyle,
   transitionMode: TransitionMode,
   folderColorArgb: Int?,
+  materialYouColors: Boolean,
   onSelectIconStyle: (IconStyle) -> Unit,
   onSelectTransition: (TransitionMode) -> Unit,
   onSelectFolderColor: (Int?) -> Unit,
+  onToggleMaterialYouColors: (Boolean) -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -151,6 +159,55 @@ internal fun CustomizationContent(
         .padding(horizontal = 12.dp, vertical = 12.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+      SectionLabel(stringResource(R.string.settings_color_palette))
+      Surface(
+        shape = RoundedCornerShape(3.dp),
+        color = FmCardBg,
+        border = BorderStroke(1.dp, FmTileBorder),
+      ) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onToggleMaterialYouColors(!materialYouColors) }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.settings_material_you_theme),
+              fontSize = 16.sp,
+              fontWeight = if (materialYouColors) FontWeight.SemiBold else FontWeight.Normal,
+              color = FmTextPrimary,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+              text = stringResource(R.string.settings_material_you_theme_desc),
+              fontSize = 12.5.sp,
+              lineHeight = 16.sp,
+              color = FmTextSecondary,
+            )
+          }
+          Spacer(Modifier.width(12.dp))
+          Switch(
+            checked = materialYouColors,
+            onCheckedChange = onToggleMaterialYouColors,
+            colors = SwitchDefaults.colors(
+              checkedTrackColor = FmTeal,
+              checkedThumbColor = Color.White,
+            ),
+          )
+        }
+      }
+      Text(
+        text = stringResource(R.string.settings_material_you_theme_note),
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        color = FmTextSecondary,
+        modifier = Modifier.padding(horizontal = 4.dp),
+      )
+
+      Spacer(Modifier.height(6.dp))
+
       SectionLabel(stringResource(R.string.settings_icons))
       Surface(
         shape = RoundedCornerShape(3.dp),
@@ -430,9 +487,11 @@ fun CustomizationScreenDarkPreview() {
       iconStyle = IconStyle.MaterialYou,
       transitionMode = TransitionMode.Fade,
       folderColorArgb = 0xFF2AB5A2.toInt(),
+      materialYouColors = true,
       onSelectIconStyle = {},
       onSelectTransition = {},
       onSelectFolderColor = {},
+      onToggleMaterialYouColors = {},
       onBack = {},
     )
   }

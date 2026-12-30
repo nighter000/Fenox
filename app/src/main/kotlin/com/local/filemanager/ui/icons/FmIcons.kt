@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
 import com.local.filemanager.data.AnalysisCategory
 import com.local.filemanager.data.MediaKind
+import com.local.filemanager.ui.theme.FmAppBarContent
 import com.local.filemanager.ui.theme.LocalFolderColor
 import java.util.Locale
 import kotlin.math.cos
@@ -904,7 +905,7 @@ fun MediaBadgeGlyph(badge: MediaBadge, modifier: Modifier = Modifier.size(22.dp)
 // ---------------------------------------------------------------------------
 
 @Composable
-fun MenuGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(24.dp)) {
+fun MenuGlyph(modifier: Modifier = Modifier, tint: Color = FmAppBarContent) = Canvas(modifier.size(24.dp)) {
   frame24 {
     for (i in 0..2) {
       val y = 6.4f + i * 5.6f
@@ -914,7 +915,7 @@ fun MenuGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas
 }
 
 @Composable
-fun BackArrowGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(24.dp)) {
+fun BackArrowGlyph(modifier: Modifier = Modifier, tint: Color = FmAppBarContent) = Canvas(modifier.size(24.dp)) {
   frame24 {
     drawLine(tint, Offset(20.4f, 12f), Offset(4f, 12f), strokeWidth = 2.1f, cap = StrokeCap.Round)
     drawLine(tint, Offset(10.6f, 5.8f), Offset(4.2f, 12f), strokeWidth = 2.1f, cap = StrokeCap.Round)
@@ -923,7 +924,7 @@ fun BackArrowGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = C
 }
 
 @Composable
-fun MoreGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(24.dp)) {
+fun MoreGlyph(modifier: Modifier = Modifier, tint: Color = FmAppBarContent) = Canvas(modifier.size(24.dp)) {
   frame24 {
     for (i in 0..2) {
       drawCircle(tint, radius = 1.5f, center = Offset(12f, 5.6f + i * 6.4f))
@@ -932,7 +933,7 @@ fun MoreGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas
 }
 
 @Composable
-fun SearchGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(24.dp)) {
+fun SearchGlyph(modifier: Modifier = Modifier, tint: Color = FmAppBarContent) = Canvas(modifier.size(24.dp)) {
   frame24 {
     drawCircle(tint, radius = 6.6f, center = Offset(10.4f, 10.4f), style = Stroke(width = 1.9f))
     drawLine(tint, Offset(15.4f, 15.4f), Offset(20.4f, 20.4f), strokeWidth = 2.1f, cap = StrokeCap.Round)
@@ -940,7 +941,7 @@ fun SearchGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canv
 }
 
 @Composable
-fun SortGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(24.dp)) {
+fun SortGlyph(modifier: Modifier = Modifier, tint: Color = FmAppBarContent) = Canvas(modifier.size(24.dp)) {
   frame24 {
     val rows = listOf(6.4f to 15f, 12f to 8.6f, 17.6f to 14.4f)
     for ((y, knob) in rows) {

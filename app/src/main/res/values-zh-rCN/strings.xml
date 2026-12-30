@@ -203,7 +203,11 @@
     <string name="settings_theme_note">主题只会在你于此选择时切换，不会自动跟随系统。</string>
     <string name="settings_icons">图标</string>
     <string name="settings_customization">自定义</string>
-    <string name="settings_customization_desc">图标、过渡动画与文件夹颜色</string>
+    <string name="settings_customization_desc">主题配色、图标、过渡动画与文件夹颜色</string>
+    <string name="settings_color_palette">Material You (M3) 配色</string>
+    <string name="settings_material_you_theme">动态壁纸取色</string>
+    <string name="settings_material_you_theme_desc">在整个应用中应用 Material You 配色（Android 12+ 动态取色，旧版本使用青色色调）</string>
+    <string name="settings_material_you_theme_note">使用壁纸配色方案应用于背景、顶栏、卡片、按钮与强调色，同时保留手动浅色/深色设置。</string>
     <string name="settings_folder_color">文件夹颜色</string>
     <string name="settings_folder_color_note">选择预设颜色，或使用 RGB 滑块和十六进制代码自定义任意颜色。</string>
     <string name="settings_folder_color_reset">重置</string>
@@ -229,7 +233,41 @@
     <string name="settings_about">关于</string>
     <string name="settings_version">版本 %1$s</string>
     <string name="settings_made_by">Made by Nighter</string>
-    <string name="settings_privacy">所有内容仅保存在本机，不联网、不统计。</string>
+    <string name="settings_privacy">所有内容仅保存在本机，无追踪、无广告。</string>
+
+    <!-- Cloud -->
+    <string name="cloud_title">云</string>
+    <string name="cloud_add_location">添加云位置</string>
+    <string name="cloud_add_title">添加云</string>
+    <string name="cloud_empty">尚未连接任何云位置</string>
+    <string name="cloud_server_url">服务器地址</string>
+    <string name="cloud_display_name">显示名称</string>
+    <string name="cloud_username">用户名</string>
+    <string name="cloud_password">密码 / 应用密码</string>
+    <string name="cloud_connect">连接</string>
+    <string name="cloud_cancel">取消</string>
+    <string name="cloud_remove">移除</string>
+    <string name="cloud_removed">已移除“%1$s”</string>
+    <string name="cloud_added">已连接“%1$s”</string>
+    <string name="cloud_oauth_note">%1$s 需要 OAuth 凭据才能直接登录。可通过 Android 文件夹选择器连接，或输入 WebDAV 地址。</string>
+    <string name="cloud_use_folder_picker">通过系统选择</string>
+    <string name="cloud_use_webdav">使用 WebDAV 地址</string>
+    <string name="cloud_error_url">请输入有效的 http:// 或 https:// 地址</string>
+    <string name="cloud_error_connect">无法连接：%1$s</string>
+    <string name="cloud_download_done">已保存到下载：%1$s</string>
+    <string name="cloud_download_failed">下载失败：%1$s</string>
+    <string name="cloud_downloading">正在下载 %1$s…</string>
+    <string name="cloud_empty_folder">此云文件夹为空</string>
+    <string name="cloud_remove_title">移除云位置？</string>
+    <string name="cloud_remove_message">要从 Fenox 中移除“%1$s”吗？服务器上的文件不会被删除。</string>
+    <string name="cloud_provider_dropbox">Dropbox</string>
+    <string name="cloud_provider_gdrive">Google Drive</string>
+    <string name="cloud_provider_onedrive">OneDrive</string>
+    <string name="cloud_provider_box">Box</string>
+    <string name="cloud_provider_nextcloud">Nextcloud</string>
+    <string name="cloud_provider_pcloud">pCloud</string>
+    <string name="cloud_provider_yandex">Yandex</string>
+    <string name="cloud_type_saf">系统文件提供者</string>
 
     <!-- Built-in players -->
     <string name="player_video_title">视频</string>

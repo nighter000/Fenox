@@ -64,6 +64,10 @@ class SettingsStore private constructor(context: Context) {
   /** Custom folder color as opaque ARGB (0xFFRRGGBB), or null for default amber. */
   val folderColorArgb: StateFlow<Int?> = _folderColorArgb.asStateFlow()
 
+  private val _materialYouColors = MutableStateFlow(readMaterialYouColors())
+  /** When true, the whole app adopts Material You (M3 dynamic wallpaper) colors on Android 12+. */
+  val materialYouColors: StateFlow<Boolean> = _materialYouColors.asStateFlow()
+
   private val _bookmarks = MutableStateFlow(readBookmarks())
   /** Folder paths bookmarked by the user, newest first. */
   val bookmarks: StateFlow<List<String>> = _bookmarks.asStateFlow()
@@ -122,6 +126,12 @@ class SettingsStore private constructor(context: Context) {
       prefs.edit().putInt(KEY_FOLDER_COLOR, normalized).apply()
     }
     _folderColorArgb.value = normalized
+  }
+
+  fun setMaterialYouColors(enabled: Boolean) {
+    if (_materialYouColors.value == enabled) return
+    prefs.edit().putBoolean(KEY_MATERIAL_YOU_COLORS, enabled).apply()
+    _materialYouColors.value = enabled
   }
 
   /** Adds [path] to the bookmarks; returns false when it was already bookmarked. */
@@ -185,6 +195,9 @@ class SettingsStore private constructor(context: Context) {
   private fun readFolderColorArgb(): Int? =
     if (prefs.contains(KEY_FOLDER_COLOR)) prefs.getInt(KEY_FOLDER_COLOR, 0) or 0xFF000000.toInt() else null
 
+  private fun readMaterialYouColors(): Boolean =
+    prefs.getBoolean(KEY_MATERIAL_YOU_COLORS, false)
+
   private fun readNewFilesClearedAtMs(): Long =
     prefs.getLong(KEY_NEW_FILES_CLEARED_AT, 0L).coerceAtLeast(0L)
 
@@ -216,6 +229,7 @@ class SettingsStore private constructor(context: Context) {
     private const val KEY_MEDIA_VIEW_MODE_PREFIX = "media_view_mode_"
     private const val KEY_ICON_STYLE = "icon_style"
     private const val KEY_FOLDER_COLOR = "folder_color_argb"
+    private const val KEY_MATERIAL_YOU_COLORS = "material_you_colors"
     private const val KEY_BOOKMARKS = "bookmarks"
     private const val KEY_NEW_FILES_CLEARED_AT = "new_files_cleared_at_ms"
 
