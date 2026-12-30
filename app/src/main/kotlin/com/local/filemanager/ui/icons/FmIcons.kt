@@ -1024,6 +1024,61 @@ fun ClockCrumbIcon(modifier: Modifier = Modifier, tint: Color = Color(0xFF7B8C9C
   }
 }
 
+/** Plus glyph used for "New" in the browser overflow menu. */
+@Composable
+fun PlusGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(20.dp)) {
+  frame24 {
+    drawLine(tint, Offset(12f, 4.5f), Offset(12f, 19.5f), strokeWidth = 2.1f, cap = StrokeCap.Round)
+    drawLine(tint, Offset(4.5f, 12f), Offset(19.5f, 12f), strokeWidth = 2.1f, cap = StrokeCap.Round)
+  }
+}
+
+/** Pie chart glyph used for "Analyze" in the browser overflow menu. */
+@Composable
+fun AnalyzePieGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(20.dp)) {
+  frame24 {
+    drawArc(
+      color = tint,
+      startAngle = 0f,
+      sweepAngle = 270f,
+      useCenter = true,
+      topLeft = Offset(3.5f, 3.5f),
+      size = Size(17f, 17f),
+    )
+    drawArc(
+      color = tint,
+      startAngle = -80f,
+      sweepAngle = 70f,
+      useCenter = true,
+      topLeft = Offset(5.2f, 2f),
+      size = Size(17f, 17f),
+    )
+  }
+}
+
+/** Circular arrow glyph used for "Refresh" in the browser overflow menu. */
+@Composable
+fun RefreshGlyph(modifier: Modifier = Modifier, tint: Color = Color.White) = Canvas(modifier.size(20.dp)) {
+  frame24 {
+    drawArc(
+      color = tint,
+      startAngle = -35f,
+      sweepAngle = 295f,
+      useCenter = false,
+      topLeft = Offset(4.2f, 4.2f),
+      size = Size(15.6f, 15.6f),
+      style = Stroke(width = 2.1f, cap = StrokeCap.Round),
+    )
+    val head = Path().apply {
+      moveTo(19.6f, 3.8f)
+      lineTo(19.8f, 9.6f)
+      lineTo(14.0f, 9.2f)
+      close()
+    }
+    drawPath(head, color = tint)
+  }
+}
+
 /** Artist palette glyph for the Customization entry in Settings. */
 @Composable
 fun PaletteGlyph(modifier: Modifier = Modifier, tint: Color = Color(0xFF2AB5A2)) = Canvas(modifier.size(22.dp)) {

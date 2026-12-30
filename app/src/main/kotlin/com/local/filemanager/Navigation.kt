@@ -124,20 +124,21 @@ fun MainNavigation(settingsStore: SettingsStore) {
             }
             entry<Browser> { key ->
               val vm: BrowserViewModel =
-                viewModel(key = "browser-${key.path ?: "root"}") {
-                  BrowserViewModel(FileRepository(appContext), key.path)
+                viewModel(key = "browser-${key.path ?: "root"}-${key.analyze}") {
+                  BrowserViewModel(FileRepository(appContext), key.path, startInAnalyzeMode = key.analyze)
                 }
               val bookmarks by settingsStore.bookmarks.collectAsStateWithLifecycle()
               BrowserScreen(
                 viewModel = vm,
                 onNavigateHome = { goHome() },
-                onOpenPath = { path -> backStack.add(Browser(path)) },
+                onOpenPath = { path, analyze -> backStack.add(Browser(path, analyze)) },
                 onPlayVideo = { uri, title -> backStack.add(VideoPlayer(uri, title)) },
                 onPlayAudio = { tracks, index -> playAudio(tracks, index) },
                 bookmarkedPaths = bookmarks,
                 onAddBookmark = { path -> settingsStore.addBookmark(path) },
                 onRemoveBookmark = { path -> settingsStore.removeBookmark(path) },
                 onOpenSettings = { backStack.add(Settings) },
+                onOpenAnalysis = { backStack.add(Analysis) },
               )
             }
             entry<Analysis> {

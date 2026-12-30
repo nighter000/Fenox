@@ -112,12 +112,16 @@ import com.local.filemanager.data.formatDate
 import com.local.filemanager.data.formatSize
 import com.local.filemanager.playback.AudioTrack
 import com.local.filemanager.playback.fileEntryToTrack
+import com.local.filemanager.ui.icons.AnalyzePieGlyph
 import com.local.filemanager.ui.icons.BookmarkGlyph
+import com.local.filemanager.ui.icons.CheckGlyph
 import com.local.filemanager.ui.icons.ChevronRightGlyph
 import com.local.filemanager.ui.icons.CloseGlyph
 import com.local.filemanager.ui.icons.CompressGlyph
 import com.local.filemanager.ui.icons.CopyGlyph
 import com.local.filemanager.ui.icons.CutGlyph
+import com.local.filemanager.ui.icons.PlusGlyph
+import com.local.filemanager.ui.icons.RefreshGlyph
 import com.local.filemanager.ui.icons.DeleteGlyph
 import com.local.filemanager.ui.icons.FileKind
 import com.local.filemanager.ui.icons.FileRowIcon
@@ -164,13 +168,14 @@ import java.util.Locale
 fun BrowserScreen(
   viewModel: BrowserViewModel,
   onNavigateHome: () -> Unit,
-  onOpenPath: (String) -> Unit,
+  onOpenPath: (path: String, analyze: Boolean) -> Unit,
   onPlayVideo: (uri: String, title: String) -> Unit,
   onPlayAudio: (tracks: List<AudioTrack>, startIndex: Int) -> Unit,
   bookmarkedPaths: List<String>,
   onAddBookmark: (String) -> Unit,
   onRemoveBookmark: (String) -> Unit,
   onOpenSettings: () -> Unit,
+  onOpenAnalysis: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -238,7 +243,7 @@ fun BrowserScreen(
     state = state,
     clipboard = clipboard,
     snackbarHostState = snackbarHostState,
-    onOpenPath = onOpenPath,
+    onOpenPath = { path -> onOpenPath(path, state.analyzeMode) },
     onNavigateHome = onNavigateHome,
     onRefresh = { viewModel.refresh() },
     onQueryChange = { viewModel.setQuery(it) },
@@ -283,6 +288,14 @@ fun BrowserScreen(
       viewModel.clearSelection()
       onOpenSettings()
     },
+    onOpenAnalysis = {
+      viewModel.clearSelection()
+      viewModel.toggleAnalyzeMode()
+    },
+    onStartCreate = { isDir -> viewModel.startCreate(isDir) },
+    onCreateInputChange = { viewModel.setCreateInput(it) },
+    onConfirmCreate = { viewModel.confirmCreate() },
+    onDismissCreate = { viewModel.dismissCreateDialog() },
     modifier = modifier,
   )
 }
@@ -297,6 +310,10 @@ private fun browserEventMessage(context: Context, event: BrowserEvent): String =
   BrowserEvent.Busy -> context.getString(R.string.clipboard_busy)
   is BrowserEvent.PasteFinished -> pasteResultMessage(context, event.result)
   is BrowserEvent.Renamed -> context.getString(R.string.renamed_to, event.newName)
+  is BrowserEvent.Created -> context.getString(
+    if (event.isDirectory) R.string.create_folder_done else R.string.create_file_done,
+    event.name,
+  )
   is BrowserEvent.Deleted -> deleteResultMessage(context, event.result, event.permanently)
   is BrowserEvent.Compressed -> compressResultMessage(context, event.outcome)
 }
@@ -392,11 +409,17 @@ internal fun BrowserContent(
   onShowProperties: () -> Unit = {},
   onDismissProperties: () -> Unit = {},
   onOpenSettings: () -> Unit = {},
+  onOpenAnalysis: () -> Unit = {},
+  onStartCreate: (Boolean) -> Unit = {},
+  onCreateInputChange: (String) -> Unit = {},
+  onConfirmCreate: () -> Unit = {},
+  onDismissCreate: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   var searchActive by rememberSaveable { mutableStateOf(false) }
   var sortExpanded by remember { mutableStateOf(false) }
   var moreExpanded by remember { mutableStateOf(false) }
+  var newSubmenuExpanded by remember { mutableStateOf(false) }
 
   val selectionMode = state.selectedPaths.isNotEmpty()
   val selectedEntries = state.selectedEntries
@@ -514,35 +537,95 @@ internal fun BrowserContent(
                 }
               }
               Box {
-                IconButton(onClick = { moreExpanded = true }) {
+                IconButton(onClick = { moreExpanded = true; newSubmenuExpanded = false }) {
                   MoreGlyph()
                 }
-                DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
-                  if (clipboard.isActive) {
+                DropdownMenu(
+                  expanded = moreExpanded,
+                  onDismissRequest = {
+                    moreExpanded = false
+                    newSubmenuExpanded = false
+                  },
+                ) {
+                  if (newSubmenuExpanded) {
                     DropdownMenuItem(
-                      text = { Text(stringResource(R.string.action_paste_here)) },
-                      enabled = !state.busy,
+                      leadingIcon = { FolderRowIcon(modifier = Modifier.size(22.dp)) },
+                      text = { Text(stringResource(R.string.action_new_folder), fontSize = 15.sp) },
+                      enabled = !state.busy && state.hasAccess,
                       onClick = {
                         moreExpanded = false
-                        onPasteHere()
+                        newSubmenuExpanded = false
+                        onStartCreate(true)
                       },
                     )
                     DropdownMenuItem(
-                      text = { Text(stringResource(R.string.action_clear_clipboard)) },
-                      enabled = !state.busy,
+                      leadingIcon = { FileRowIcon(modifier = Modifier.size(22.dp), kind = FileKind.Other) },
+                      text = { Text(stringResource(R.string.action_new_file), fontSize = 15.sp) },
+                      enabled = !state.busy && state.hasAccess,
                       onClick = {
                         moreExpanded = false
-                        onClearClipboard()
+                        newSubmenuExpanded = false
+                        onStartCreate(false)
+                      },
+                    )
+                  } else {
+                    if (clipboard.isActive) {
+                      DropdownMenuItem(
+                        leadingIcon = { PasteGlyph(modifier = Modifier.size(20.dp), tint = FmTextPrimary) },
+                        text = { Text(stringResource(R.string.action_paste_here), fontSize = 15.sp) },
+                        enabled = !state.busy,
+                        onClick = {
+                          moreExpanded = false
+                          onPasteHere()
+                        },
+                      )
+                      DropdownMenuItem(
+                        leadingIcon = { CloseGlyph(modifier = Modifier.size(18.dp), tint = FmTextPrimary) },
+                        text = { Text(stringResource(R.string.action_clear_clipboard), fontSize = 15.sp) },
+                        enabled = !state.busy,
+                        onClick = {
+                          moreExpanded = false
+                          onClearClipboard()
+                        },
+                      )
+                      HorizontalDivider(color = FmDivider)
+                    }
+                    DropdownMenuItem(
+                      leadingIcon = { PlusGlyph(tint = FmTextPrimary) },
+                      trailingIcon = { ChevronRightGlyph(modifier = Modifier.size(14.dp), tint = FmTextSecondary) },
+                      text = { Text(stringResource(R.string.action_new), fontSize = 15.sp) },
+                      enabled = !state.busy && state.hasAccess,
+                      onClick = { newSubmenuExpanded = true },
+                    )
+                    DropdownMenuItem(
+                      leadingIcon = { AnalyzePieGlyph(tint = if (state.analyzeMode) FmTeal else FmTextPrimary) },
+                      trailingIcon = {
+                        if (state.analyzeMode) {
+                          CheckGlyph(modifier = Modifier.size(18.dp), tint = FmTeal)
+                        }
+                      },
+                      text = {
+                        Text(
+                          text = stringResource(R.string.action_analyze),
+                          fontSize = 15.sp,
+                          color = if (state.analyzeMode) FmTeal else Color.Unspecified,
+                          fontWeight = if (state.analyzeMode) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                      },
+                      onClick = {
+                        moreExpanded = false
+                        onOpenAnalysis()
+                      },
+                    )
+                    DropdownMenuItem(
+                      leadingIcon = { RefreshGlyph(tint = FmTextPrimary) },
+                      text = { Text(stringResource(R.string.refresh), fontSize = 15.sp) },
+                      onClick = {
+                        moreExpanded = false
+                        onRefresh()
                       },
                     )
                   }
-                  DropdownMenuItem(
-                    text = { Text(stringResource(R.string.refresh)) },
-                    onClick = {
-                      moreExpanded = false
-                      onRefresh()
-                    },
-                  )
                 }
               }
             }
@@ -586,7 +669,7 @@ internal fun BrowserContent(
         onNavigateHome = onNavigateHome,
         onSegmentClick = onOpenPath,
       )
-      if (state.busy) {
+      if (state.busy || state.analyzing) {
         LinearProgressIndicator(
           modifier = Modifier
             .fillMaxWidth()
@@ -614,6 +697,10 @@ internal fun BrowserContent(
               entry = entry,
               selectionMode = selectionMode,
               selected = entry.path in state.selectedPaths,
+              analyzeMode = state.analyzeMode,
+              analyzedSizeBytes = state.analyzedSizes[entry.path],
+              analyzedMaxBytes = state.analyzedMaxBytes,
+              totalStorageBytes = state.storage.totalBytes,
               onClick = {
                 if (!state.busy) {
                   when {
@@ -648,6 +735,17 @@ internal fun BrowserContent(
       onNameChange = onRenameInputChange,
       onConfirm = onConfirmRename,
       onDismiss = onDismissRename,
+    )
+  }
+
+  val createDialog = state.createDialog
+  if (createDialog != null) {
+    CreateDialog(
+      dialog = createDialog,
+      busy = state.busy,
+      onNameChange = onCreateInputChange,
+      onConfirm = onConfirmCreate,
+      onDismiss = onDismissCreate,
     )
   }
 
@@ -1116,6 +1214,105 @@ private fun PropertyRow(label: String, value: String) {
 private fun formatDateTime(millis: Long): String =
   SimpleDateFormat("yyyy/M/d HH:mm", Locale.getDefault()).format(Date(millis))
 
+@Composable
+private fun CreateDialog(
+  dialog: CreateDialogState,
+  busy: Boolean,
+  onNameChange: (String) -> Unit,
+  onConfirm: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val focusRequester = remember { FocusRequester() }
+  val keyboard = LocalSoftwareKeyboardController.current
+  val inspection = LocalInspectionMode.current
+
+  LaunchedEffect(Unit) {
+    if (!inspection) {
+      focusRequester.requestFocus()
+      keyboard?.show()
+    }
+  }
+
+  AlertDialog(
+    onDismissRequest = { if (!busy) onDismiss() },
+    containerColor = FmCardBg,
+    titleContentColor = FmTextPrimary,
+    textContentColor = FmTextPrimary,
+    shape = RoundedCornerShape(8.dp),
+    title = {
+      Text(
+        text = stringResource(
+          if (dialog.isDirectory) R.string.create_folder_title else R.string.create_file_title
+        ),
+        fontSize = 19.sp,
+        fontWeight = FontWeight.SemiBold,
+      )
+    },
+    text = {
+      Column {
+        OutlinedTextField(
+          value = dialog.input,
+          onValueChange = onNameChange,
+          singleLine = true,
+          enabled = !busy,
+          isError = dialog.error != null,
+          label = { Text(stringResource(R.string.create_label)) },
+          textStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Normal),
+          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+          keyboardActions = KeyboardActions(onDone = { if (!busy) onConfirm() }),
+          colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = FmTextPrimary,
+            unfocusedTextColor = FmTextPrimary,
+            disabledTextColor = FmTextSecondary,
+            cursorColor = FmTeal,
+            focusedBorderColor = FmTeal,
+            unfocusedBorderColor = FmChipBorder,
+            focusedLabelColor = FmTeal,
+            unfocusedLabelColor = FmTextSecondary,
+            errorBorderColor = FmAccentRed,
+            errorLabelColor = FmAccentRed,
+            errorCursorColor = FmAccentRed,
+          ),
+          modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester),
+        )
+        dialog.error?.let { err ->
+          Spacer(Modifier.height(6.dp))
+          Text(
+            text = when (err) {
+              RenameError.InvalidName -> stringResource(R.string.rename_error_invalid)
+              RenameError.AlreadyExists -> stringResource(R.string.rename_error_exists, dialog.input.trim())
+              RenameError.Failed -> stringResource(R.string.create_error_failed)
+            },
+            fontSize = 12.5.sp,
+            color = FmAccentRed,
+          )
+        }
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = onConfirm, enabled = !busy) {
+        Text(
+          text = stringResource(R.string.rename_confirm),
+          fontSize = 14.sp,
+          fontWeight = FontWeight.SemiBold,
+          color = if (busy) FmTeal.copy(alpha = 0.5f) else FmTeal,
+        )
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss, enabled = !busy) {
+        Text(
+          text = stringResource(R.string.rename_cancel),
+          fontSize = 14.sp,
+          color = if (busy) FmTextSecondary.copy(alpha = 0.5f) else FmTextSecondary,
+        )
+      }
+    },
+  )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RenameDialog(
@@ -1315,11 +1512,31 @@ private fun FileRow(
   entry: FileEntry,
   selected: Boolean,
   selectionMode: Boolean,
+  analyzeMode: Boolean = false,
+  analyzedSizeBytes: Long? = null,
+  analyzedMaxBytes: Long = 0L,
+  totalStorageBytes: Long = 0L,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
 ) {
   val haptics = LocalHapticFeedback.current
-  val highlight = FmTeal.copy(alpha = if (LocalFmPalette.current.isDark) 0.24f else 0.12f)
+  val isDark = LocalFmPalette.current.isDark
+  val highlight = FmTeal.copy(alpha = if (isDark) 0.24f else 0.12f)
+  val effectiveSize = analyzedSizeBytes ?: if (entry.isDirectory) 0L else entry.sizeBytes
+  val dirFraction = if (analyzeMode && analyzedMaxBytes > 0L) {
+    (effectiveSize.toFloat() / analyzedMaxBytes.toFloat()).coerceIn(0f, 1f)
+  } else {
+    0f
+  }
+  val storagePercent = if (analyzeMode && totalStorageBytes > 0L) {
+    (effectiveSize.toDouble() / totalStorageBytes.toDouble()) * 100.0
+  } else {
+    0.0
+  }
+  val storageFraction = (storagePercent / 100.0).toFloat().coerceIn(0f, 1f)
+  val barGreen = if (isDark) Color(0xFF426B00) else Color(0xFF8BC34A).copy(alpha = 0.34f)
+  val barBlue = if (isDark) Color(0xFF0277BD) else Color(0xFF03A9F4).copy(alpha = 0.42f)
+
   Row(
     modifier = Modifier
       .fillMaxWidth()
@@ -1340,35 +1557,81 @@ private fun FileRow(
       FileRowIcon(kind = fileKindFor(entry.name))
     }
     Spacer(Modifier.width(10.dp))
-    Column(modifier = Modifier.weight(1f)) {
-      Text(
-        text = entry.name,
-        fontSize = 17.sp,
-        color = FmTextPrimary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-      Spacer(Modifier.height(1.dp))
-      Text(
-        text = if (entry.isDirectory) {
-          pluralStringResource(R.plurals.items_count, entry.itemCount, entry.itemCount)
+    Box(
+      modifier = Modifier
+        .weight(1f)
+        .height(44.dp),
+    ) {
+      if (analyzeMode && dirFraction > 0f) {
+        // Proportional green bar (relative to largest item in this folder)
+        Box(
+          modifier = Modifier
+            .fillMaxWidth(dirFraction)
+            .fillMaxHeight()
+            .background(barGreen),
+        )
+        // Small blue slice on the left edge (share of total device storage)
+        if (storageFraction > 0f) {
+          Box(
+            modifier = Modifier
+              .fillMaxWidth(storageFraction.coerceAtLeast(0.01f).coerceAtMost(dirFraction))
+              .fillMaxHeight()
+              .background(barBlue),
+          )
+        }
+      }
+      Row(
+        modifier = Modifier.fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = entry.name,
+            fontSize = 17.sp,
+            color = FmTextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Spacer(Modifier.height(1.dp))
+          val subtitle = when {
+            analyzeMode && entry.isDirectory -> {
+              val sizeText = if (analyzedSizeBytes != null) formatSize(analyzedSizeBytes) else "…"
+              "${pluralStringResource(R.plurals.items_count, entry.itemCount, entry.itemCount)} ($sizeText)"
+            }
+            entry.isDirectory -> pluralStringResource(R.plurals.items_count, entry.itemCount, entry.itemCount)
+            else -> formatSize(entry.sizeBytes)
+          }
+          Text(
+            text = subtitle,
+            fontSize = 13.sp,
+            color = FmTextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        Spacer(Modifier.width(8.dp))
+        if (selectionMode) {
+          SelectionCheckGlyph(selected = selected)
+        } else if (analyzeMode) {
+          Text(
+            text = if (analyzedSizeBytes != null) {
+              String.format(Locale.US, "%.2f%%", storagePercent)
+            } else {
+              "…"
+            },
+            fontSize = 13.sp,
+            color = FmTextSecondary,
+            maxLines = 1,
+          )
         } else {
-          formatSize(entry.sizeBytes)
-        },
-        fontSize = 13.sp,
-        color = FmTextSecondary,
-      )
-    }
-    Spacer(Modifier.width(8.dp))
-    if (selectionMode) {
-      SelectionCheckGlyph(selected = selected)
-    } else {
-      Text(
-        text = formatDate(entry.lastModified),
-        fontSize = 13.sp,
-        color = FmTextSecondary,
-        maxLines = 1,
-      )
+          Text(
+            text = formatDate(entry.lastModified),
+            fontSize = 13.sp,
+            color = FmTextSecondary,
+            maxLines = 1,
+          )
+        }
+      }
     }
   }
 }

@@ -11,8 +11,8 @@ android {
     applicationId = "com.local.filemanager"
     minSdk = 24
     targetSdk = 37
-    versionCode = 11
-    versionName = "1.10"
+    versionCode = 13
+    versionName = "1.12"
   }
 
   buildTypes {

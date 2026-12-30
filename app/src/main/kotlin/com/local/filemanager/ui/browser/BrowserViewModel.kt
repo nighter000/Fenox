@@ -42,6 +42,14 @@ data class RenameDialogState(
   val busy: Boolean = false,
 )
 
+/** Pending "New folder" / "New file" dialog state. */
+data class CreateDialogState(
+  val isDirectory: Boolean,
+  val input: String = "",
+  val error: RenameError? = null,
+  val busy: Boolean = false,
+)
+
 /** Pending delete confirmation; [names] lines up with [paths]. */
 data class DeleteDialogState(
   val paths: List<String>,
@@ -66,6 +74,7 @@ sealed interface BrowserEvent {
   data object ClipboardCleared : BrowserEvent
   data class PasteFinished(val result: PasteResult) : BrowserEvent
   data class Renamed(val newName: String) : BrowserEvent
+  data class Created(val name: String, val isDirectory: Boolean) : BrowserEvent
   data class Deleted(val result: DeleteResult, val permanently: Boolean = false) : BrowserEvent
   data class Compressed(val outcome: CompressOutcome) : BrowserEvent
   data object Busy : BrowserEvent
@@ -88,8 +97,15 @@ data class BrowserUiState(
   /** True while a copy / cut / paste / rename / delete / compress is running in the background. */
   val busy: Boolean = false,
   val renameDialog: RenameDialogState? = null,
+  val createDialog: CreateDialogState? = null,
   val deleteDialog: DeleteDialogState? = null,
   val propertiesDialog: PropertiesDialogState? = null,
+  /** In-place folder storage analysis mode (triggered from the 3-dots Analyze action). */
+  val analyzeMode: Boolean = false,
+  val analyzing: Boolean = false,
+  val analyzedSizes: Map<String, Long> = emptyMap(),
+  val analyzedMaxBytes: Long = 0L,
+  val analyzedTotalBytes: Long = 0L,
 ) {
   val selectedEntries: List<FileEntry>
     get() = entries.filter { it.path in selectedPaths }
@@ -98,6 +114,7 @@ data class BrowserUiState(
 class BrowserViewModel(
   private val repository: FileRepository,
   startPath: String?,
+  startInAnalyzeMode: Boolean = false,
 ) : ViewModel() {
 
   private val rootPath: String = repository.root.absolutePath
@@ -105,8 +122,11 @@ class BrowserViewModel(
     if (startPath != null && startPath.startsWith(rootPath)) startPath else rootPath
 
   private var rawEntries: List<FileEntry> = emptyList()
+  private var analyzeJob: kotlinx.coroutines.Job? = null
 
-  private val _uiState = MutableStateFlow(BrowserUiState(path = currentPath))
+  private val _uiState = MutableStateFlow(
+    BrowserUiState(path = currentPath, analyzeMode = startInAnalyzeMode)
+  )
   val uiState: StateFlow<BrowserUiState> = _uiState.asStateFlow()
 
   private val _events = Channel<BrowserEvent>(Channel.BUFFERED)
@@ -120,14 +140,107 @@ class BrowserViewModel(
 
   fun setQuery(query: String) {
     _uiState.update { state ->
-      state.copy(query = query, entries = sortAndFilter(rawEntries, query, state.sort))
+      state.copy(
+        query = query,
+        entries = sortAndFilter(rawEntries, query, state.sort, state.analyzeMode, state.analyzedSizes),
+      )
     }
   }
 
   fun setSort(sort: SortOption) {
     _uiState.update { state ->
-      state.copy(sort = sort, entries = sortAndFilter(rawEntries, state.query, sort))
+      state.copy(
+        sort = sort,
+        entries = sortAndFilter(rawEntries, state.query, sort, state.analyzeMode, state.analyzedSizes),
+      )
     }
+  }
+
+  /** Toggles in-place folder size analysis (recursive subfolder sizes + proportional bars). */
+  fun toggleAnalyzeMode() {
+    val next = !_uiState.value.analyzeMode
+    if (!next) {
+      analyzeJob?.cancel()
+      analyzeJob = null
+      _uiState.update { state ->
+        state.copy(
+          analyzeMode = false,
+          analyzing = false,
+          analyzedSizes = emptyMap(),
+          analyzedMaxBytes = 0L,
+          analyzedTotalBytes = 0L,
+          entries = sortAndFilter(rawEntries, state.query, state.sort, false, emptyMap()),
+        )
+      }
+      return
+    }
+    _uiState.update { it.copy(analyzeMode = true) }
+    runAnalysis(rawEntries)
+  }
+
+  private fun runAnalysis(entries: List<FileEntry>) {
+    analyzeJob?.cancel()
+    if (entries.isEmpty()) {
+      _uiState.update {
+        it.copy(analyzing = false, analyzedSizes = emptyMap(), analyzedMaxBytes = 0L, analyzedTotalBytes = 0L)
+      }
+      return
+    }
+    _uiState.update { it.copy(analyzing = true) }
+    analyzeJob = viewModelScope.launch {
+      val sizes = HashMap<String, Long>(entries.size)
+      // Seed files immediately so they appear right away before folders finish scanning.
+      for (entry in entries) {
+        if (!entry.isDirectory) sizes[entry.path] = entry.sizeBytes.coerceAtLeast(0L)
+      }
+      val computed = withContext(Dispatchers.IO) {
+        val result = HashMap<String, Long>(sizes)
+        for (entry in entries) {
+          if (entry.isDirectory) {
+            result[entry.path] = directorySize(File(entry.path))
+          }
+        }
+        result
+      }
+      val total = computed.values.sum()
+      val max = computed.values.maxOrNull() ?: 0L
+      _uiState.update { state ->
+        if (!state.analyzeMode) return@update state
+        state.copy(
+          analyzing = false,
+          analyzedSizes = computed,
+          analyzedTotalBytes = total,
+          analyzedMaxBytes = max,
+          entries = sortAndFilter(rawEntries, state.query, state.sort, true, computed),
+        )
+      }
+    }
+  }
+
+  private fun directorySize(dir: File): Long {
+    var total = 0L
+    val stack = ArrayDeque<File>()
+    stack.addLast(dir)
+    while (stack.isNotEmpty()) {
+      val current = stack.removeLast()
+      val children = try {
+        current.listFiles()
+      } catch (_: SecurityException) {
+        null
+      } ?: continue
+      for (child in children) {
+        try {
+          if (child.isDirectory) {
+            stack.addLast(child)
+          } else {
+            total += child.length().coerceAtLeast(0L)
+          }
+        } catch (_: SecurityException) {
+          // Skip unreadable entries.
+        }
+      }
+    }
+    return total
   }
 
   // ---- Selection & clipboard ----
@@ -295,6 +408,70 @@ class BrowserViewModel(
     _uiState.update { state ->
       val dialog = state.renameDialog ?: return@update state
       state.copy(busy = false, renameDialog = dialog.copy(error = error, busy = false))
+    }
+  }
+
+  // ---- Create folder / file ----
+
+  fun startCreate(isDirectory: Boolean) {
+    val state = _uiState.value
+    if (state.busy || state.createDialog != null) return
+    _uiState.update { it.copy(createDialog = CreateDialogState(isDirectory = isDirectory)) }
+  }
+
+  fun setCreateInput(input: String) {
+    _uiState.update { state ->
+      val dialog = state.createDialog ?: return@update state
+      if (dialog.busy) return@update state
+      state.copy(createDialog = dialog.copy(input = input, error = null))
+    }
+  }
+
+  fun dismissCreateDialog() {
+    val dialog = _uiState.value.createDialog ?: return
+    if (dialog.busy) return
+    _uiState.update { it.copy(createDialog = null) }
+  }
+
+  fun confirmCreate() {
+    val state = _uiState.value
+    val dialog = state.createDialog ?: return
+    if (state.busy || dialog.busy) return
+    val name = dialog.input.trim()
+    if (!FileOperations.isValidName(name)) {
+      updateCreateError(RenameError.InvalidName)
+      return
+    }
+    val target = File(currentPath, name)
+    if (target.exists()) {
+      updateCreateError(RenameError.AlreadyExists)
+      return
+    }
+    _uiState.update {
+      it.copy(busy = true, createDialog = dialog.copy(error = null, busy = true))
+    }
+    viewModelScope.launch {
+      val created = withContext(Dispatchers.IO + NonCancellable) {
+        runCatching {
+          val ok = if (dialog.isDirectory) target.mkdir() else target.createNewFile()
+          if (ok) repository.notifyFilesChanged(listOf(target.absolutePath))
+          ok
+        }.getOrDefault(false)
+      }
+      if (created) {
+        _uiState.update { it.copy(busy = false, createDialog = null) }
+        reload(showLoading = false)
+        send(BrowserEvent.Created(name = name, isDirectory = dialog.isDirectory))
+      } else {
+        updateCreateError(RenameError.Failed)
+      }
+    }
+  }
+
+  private fun updateCreateError(error: RenameError) {
+    _uiState.update { state ->
+      val dialog = state.createDialog ?: return@update state
+      state.copy(busy = false, createDialog = dialog.copy(error = error, busy = false))
     }
   }
 
@@ -469,7 +646,7 @@ class BrowserViewModel(
       _uiState.update { state ->
         state.copy(
           loading = false,
-          entries = sortAndFilter(entries, state.query, state.sort),
+          entries = sortAndFilter(entries, state.query, state.sort, state.analyzeMode, state.analyzedSizes),
           selectedPaths = state.selectedPaths.filterTo(HashSet()) { it in validPaths },
           error = null,
           hasAccess = true,
@@ -478,6 +655,9 @@ class BrowserViewModel(
           folderName = File(currentPath).name,
           isRoot = currentPath == rootPath,
         )
+      }
+      if (_uiState.value.analyzeMode) {
+        runAnalysis(entries)
       }
     }.onFailure { throwable ->
       rawEntries = emptyList()
@@ -500,12 +680,27 @@ class BrowserViewModel(
     _events.trySend(event)
   }
 
-  private fun sortAndFilter(entries: List<FileEntry>, query: String, sort: SortOption): List<FileEntry> {
+  private fun sortAndFilter(
+    entries: List<FileEntry>,
+    query: String,
+    sort: SortOption,
+    analyzeMode: Boolean = false,
+    analyzedSizes: Map<String, Long> = emptyMap(),
+  ): List<FileEntry> {
     val needle = query.trim()
     val filtered = if (needle.isEmpty()) {
       entries
     } else {
       entries.filter { it.name.contains(needle, ignoreCase = true) }
+    }
+    if (analyzeMode) {
+      // In Analyze mode, rank largest-to-smallest across both folders and files.
+      return filtered.sortedWith { a, b ->
+        val sizeA = analyzedSizes[a.path] ?: if (a.isDirectory) 0L else a.sizeBytes
+        val sizeB = analyzedSizes[b.path] ?: if (b.isDirectory) 0L else b.sizeBytes
+        val cmp = sizeB.compareTo(sizeA)
+        if (cmp != 0) cmp else a.name.compareTo(b.name, ignoreCase = true)
+      }
     }
     val byName = Comparator<FileEntry> { a, b -> a.name.compareTo(b.name, ignoreCase = true) }
     val comparator: Comparator<FileEntry> = when (sort) {

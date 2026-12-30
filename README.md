@@ -39,7 +39,7 @@ the Android CLI tools + Gradle.
     progress bar shows while a paste is running, and copy/cut/paste keep running
     even if you leave the folder. Copying into the same folder creates numbered
     copies.
-  - Rename — dialog with the base name pre-selected (extension kept for
+  - *Rename* — dialog with the base name pre-selected (extension kept for
     files, whole name for folders), so typing replaces just the name; validates
     empty/invalid names and existing names ("An item named … already exists")
     inline with Material error colours, and updates the media library.
