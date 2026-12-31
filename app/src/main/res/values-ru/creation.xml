@@ -1,0 +1,12 @@
+<resources>
+    <string name="action_new">Создать</string>
+    <string name="action_new_folder">Новая папка</string>
+    <string name="action_new_file">Новый файл</string>
+    <string name="action_analyze">Анализировать</string>
+    <string name="create_folder_title">Создание папки</string>
+    <string name="create_file_title">Создание файла</string>
+    <string name="create_label">Имя</string>
+    <string name="create_folder_done">Создана папка «%1$s»</string>
+    <string name="create_file_done">Создан файл «%1$s»</string>
+    <string name="create_error_failed">Не удалось создать объект</string>
+</resources>

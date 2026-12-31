@@ -1,0 +1,12 @@
+<resources>
+    <string name="action_new">Nou</string>
+    <string name="action_new_folder">Dosar nou</string>
+    <string name="action_new_file">Fișier nou</string>
+    <string name="action_analyze">Analizează</string>
+    <string name="create_folder_title">Creează un dosar</string>
+    <string name="create_file_title">Creează un fișier</string>
+    <string name="create_label">Nume</string>
+    <string name="create_folder_done">Am creat dosarul %1$s</string>
+    <string name="create_file_done">Am creat fișierul %1$s</string>
+    <string name="create_error_failed">Nu am putut crea elementul</string>
+</resources>

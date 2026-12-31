@@ -1,0 +1,12 @@
+<resources>
+    <string name="action_new">New</string>
+    <string name="action_new_folder">New folder</string>
+    <string name="action_new_file">New file</string>
+    <string name="action_analyze">Analyze</string>
+    <string name="create_folder_title">Create folder</string>
+    <string name="create_file_title">Create file</string>
+    <string name="create_label">Name</string>
+    <string name="create_folder_done">Created folder %1$s</string>
+    <string name="create_file_done">Created file %1$s</string>
+    <string name="create_error_failed">Couldn’t create the item</string>
+</resources>

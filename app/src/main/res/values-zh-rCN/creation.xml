@@ -1,0 +1,12 @@
+<resources>
+    <string name="action_new">新建</string>
+    <string name="action_new_folder">新建文件夹</string>
+    <string name="action_new_file">新建文件</string>
+    <string name="action_analyze">分析</string>
+    <string name="create_folder_title">创建文件夹</string>
+    <string name="create_file_title">创建文件</string>
+    <string name="create_label">名称</string>
+    <string name="create_folder_done">已创建文件夹“%1$s”</string>
+    <string name="create_file_done">已创建文件“%1$s”</string>
+    <string name="create_error_failed">无法创建项目</string>
+</resources>
