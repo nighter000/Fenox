@@ -82,7 +82,7 @@ fun SettingsScreen(
   val versionName = remember {
     runCatching {
       context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }.getOrNull() ?: "1.12"
+    }.getOrNull() ?: "1.13"
   }
 
   SettingsContent(
@@ -647,7 +647,7 @@ fun SettingsScreenPreview() {
     SettingsContent(
       themeMode = ThemeMode.Light,
       appLanguage = AppLanguage.System,
-      versionName = "1.12",
+      versionName = "1.13",
       onSelectTheme = {},
       onOpenCustomization = {},
       onOpenLanguages = {},
@@ -663,7 +663,7 @@ fun SettingsScreenDarkPreview() {
     SettingsContent(
       themeMode = ThemeMode.Dark,
       appLanguage = AppLanguage.Romanian,
-      versionName = "1.12",
+      versionName = "1.13",
       onSelectTheme = {},
       onOpenCustomization = {},
       onOpenLanguages = {},
