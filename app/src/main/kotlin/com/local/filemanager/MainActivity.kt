@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
 
       // System bars follow the user's theme choice (never the system dark mode).
       SideEffect {
-        val lightStatusBarIcons = if (materialYouColors) !darkTheme else false
+        val lightStatusBarIcons = if (materialYouColors && themeMode != ThemeMode.Win98) !darkTheme else false
         enableEdgeToEdge(
           statusBarStyle = if (lightStatusBarIcons) {
             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)

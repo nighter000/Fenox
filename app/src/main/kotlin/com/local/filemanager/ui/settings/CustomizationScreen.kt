@@ -127,6 +127,11 @@ internal fun CustomizationContent(
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
+    com.local.filemanager.ui.win98.Customize(iconStyle, transitionMode, folderColorArgb, materialYouColors,
+      onSelectIconStyle, onSelectTransition, onSelectFolderColor, onToggleMaterialYouColors, onBack)
+    return
+  }
   Scaffold(
     modifier = modifier,
     containerColor = FmScreenBg,
@@ -286,7 +291,7 @@ internal fun CustomizationContent(
 }
 
 @Composable
-private fun FolderColorCard(
+internal fun FolderColorCard(
   folderColorArgb: Int?,
   onSelectFolderColor: (Int?) -> Unit,
 ) {

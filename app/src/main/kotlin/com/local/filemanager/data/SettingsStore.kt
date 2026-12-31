@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 
-enum class ThemeMode { Light, Dark }
+enum class ThemeMode { Light, Dark, Win98 }
 
 /** Screen transition style. [Instant] skips animations to save CPU on slower devices. */
 enum class TransitionMode { Fade, Instant }
@@ -37,6 +37,14 @@ class SettingsStore private constructor(context: Context) {
 
   private val prefs = context.applicationContext
     .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+  private val _sounds = MutableStateFlow(prefs.getBoolean("win98.sounds", true))
+  val sounds = _sounds.asStateFlow()
+
+  fun setSounds(enabled: Boolean) {
+    prefs.edit().putBoolean("win98.sounds", enabled).apply()
+    _sounds.value = enabled
+  }
 
   private val _themeMode = MutableStateFlow(readThemeMode())
   val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()

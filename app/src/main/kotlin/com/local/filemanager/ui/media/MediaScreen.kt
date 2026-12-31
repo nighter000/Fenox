@@ -202,6 +202,12 @@ internal fun MediaContent(
   onViewModeChange: (MediaViewMode) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
+  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
+    com.local.filemanager.ui.win98.Gallery(state, snackbarHostState, onBack, onNavigateHome,
+      onOpenBucket, onCloseBucket, onRefresh, onQueryChange, onSortChange, onOpenItem,
+      gridColumns, onGridColumnsChange, viewMode, onViewModeChange)
+    return
+  }
   var searchActive by rememberSaveable { mutableStateOf(false) }
   var sortExpanded by remember { mutableStateOf(false) }
   var moreExpanded by remember { mutableStateOf(false) }
@@ -768,7 +774,7 @@ private fun MediaItemCell(item: MediaItem, kind: MediaKind, sizePx: Int, onClick
 }
 
 @Composable
-private fun MediaThumbnail(
+internal fun MediaThumbnail(
   item: MediaItem,
   kind: MediaKind,
   seed: String,

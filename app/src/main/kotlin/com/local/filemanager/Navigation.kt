@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
@@ -32,6 +34,8 @@ import com.local.filemanager.data.MediaKind
 import com.local.filemanager.data.MediaViewMode
 import com.local.filemanager.data.SettingsStore
 import com.local.filemanager.data.TransitionMode
+import com.local.filemanager.data.ThemeMode
+import com.local.filemanager.ui.win98.Windows
 import com.local.filemanager.playback.AudioPlayback
 import com.local.filemanager.playback.AudioTrack
 import com.local.filemanager.ui.analysis.AnalysisScreen
@@ -59,6 +63,14 @@ import com.local.filemanager.ui.settings.SettingsScreen
 @Composable
 fun MainNavigation(settingsStore: SettingsStore) {
   val backStack = rememberNavBackStack(Home)
+  val mode by settingsStore.themeMode.collectAsStateWithLifecycle()
+  if (mode == ThemeMode.Win98) {
+    Windows(settingsStore, backStack) { Screens(settingsStore, backStack) }
+  } else Screens(settingsStore, backStack)
+}
+
+@Composable
+private fun Screens(settingsStore: SettingsStore, backStack: NavBackStack<NavKey>) {
   val context = LocalContext.current
   val appContext = context.applicationContext
   val cloudStore = CloudStore.get(appContext)

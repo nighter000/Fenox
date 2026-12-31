@@ -416,6 +416,21 @@ internal fun BrowserContent(
   onDismissCreate: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
+  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
+    com.local.filemanager.ui.win98.Explorer(
+      state, snackbarHostState, onOpenPath, onNavigateHome,
+      onRefresh, onQueryChange, onSortChange, clipboard,
+      onOpenFile, onSelectEntry, onToggleEntry, onClearSelection,
+      onCopySelected, onCutSelected, onPasteHere, onClearClipboard,
+      onStartRename, onShareSelected, onOpenSelectedWith, onRenameInputChange,
+      onConfirmRename, onDismissRename, isCurrentBookmarked, onStartDelete,
+      onConfirmDelete, onDismissDelete, onToggleBookmark, onCompressSelected,
+      onShowProperties, onDismissProperties, onOpenSettings, onOpenAnalysis,
+      onStartCreate, onCreateInputChange, onConfirmCreate, onDismissCreate,
+      modifier,
+    )
+    return
+  }
   var searchActive by rememberSaveable { mutableStateOf(false) }
   var sortExpanded by remember { mutableStateOf(false) }
   var moreExpanded by remember { mutableStateOf(false) }
@@ -1651,7 +1666,7 @@ private fun badgeFor(folderName: String): FolderBadge {
   }
 }
 
-private fun sortLabelRes(option: SortOption): Int = when (option) {
+internal fun sortLabelRes(option: SortOption): Int = when (option) {
   SortOption.NameAsc -> R.string.sort_name_asc
   SortOption.NameDesc -> R.string.sort_name_desc
   SortOption.DateNewest -> R.string.sort_date_newest

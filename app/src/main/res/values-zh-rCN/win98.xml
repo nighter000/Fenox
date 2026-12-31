@@ -1,0 +1,28 @@
+<resources>
+    <string name="w98_theme">Windows 98</string>
+    <string name="w98_description">经典桌面、开始菜单和音效</string>
+    <string name="w98_sound">界面音效</string>
+    <string name="w98_start">开始</string>
+    <string name="w98_desktop">桌面</string>
+    <string name="w98_computer">我的电脑</string>
+    <string name="w98_panel">控制面板</string>
+    <string name="w98_minimize">最小化</string>
+    <string name="w98_restore">还原</string>
+    <string name="w98_maximize">最大化</string>
+    <string name="w98_view">查看</string>
+    <string name="w98_edit">编辑</string>
+    <string name="w98_file">文件</string>
+    <string name="w98_favorites">收藏夹</string>
+    <string name="w98_back">后退</string>
+    <string name="w98_up">向上</string>
+    <string name="w98_address">地址</string>
+    <string name="w98_details">详细信息</string>
+    <string name="w98_icons">大图标</string>
+    <string name="w98_free">可用空间 %1$s</string>
+    <string name="w98_name">名称</string>
+    <string name="w98_general">常规</string>
+    <string name="w98_sound_test">测试声音</string>
+    <string name="w98_exit">退出 Fenox</string>
+    <string name="w98_available">可用空间</string>
+    <string name="w98_normal">颜色和图标设置适用于浅色和深色主题。</string>
+</resources>

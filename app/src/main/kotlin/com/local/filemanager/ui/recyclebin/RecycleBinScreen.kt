@@ -142,6 +142,10 @@ internal fun RecycleBinContent(
   onEmptyAll: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
+    com.local.filemanager.ui.win98.Bin(state, snackbarHostState, onBack, onRefresh, onRestore, onDeleteForever, onEmptyAll)
+    return
+  }
   var menuExpanded by remember { mutableStateOf(false) }
   var confirmEmpty by remember { mutableStateOf(false) }
   var confirmItemDelete by remember { mutableStateOf<TrashEntry?>(null) }

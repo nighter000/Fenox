@@ -1,0 +1,28 @@
+<resources>
+    <string name="w98_theme">Windows 98</string>
+    <string name="w98_description">Classic desktop, Start menu and sounds</string>
+    <string name="w98_sound">Interface sounds</string>
+    <string name="w98_start">Start</string>
+    <string name="w98_desktop">Desktop</string>
+    <string name="w98_computer">My Computer</string>
+    <string name="w98_panel">Control Panel</string>
+    <string name="w98_minimize">Minimize</string>
+    <string name="w98_restore">Restore</string>
+    <string name="w98_maximize">Maximize</string>
+    <string name="w98_view">View</string>
+    <string name="w98_edit">Edit</string>
+    <string name="w98_file">File</string>
+    <string name="w98_favorites">Favorites</string>
+    <string name="w98_back">Back</string>
+    <string name="w98_up">Up</string>
+    <string name="w98_address">Address</string>
+    <string name="w98_details">Details</string>
+    <string name="w98_icons">Large icons</string>
+    <string name="w98_free">%1$s free</string>
+    <string name="w98_name">Name</string>
+    <string name="w98_general">General</string>
+    <string name="w98_sound_test">Test sound</string>
+    <string name="w98_exit">Exit Fenox</string>
+    <string name="w98_available">Free space</string>
+    <string name="w98_normal">Colors and icons apply to Light and Dark.</string>
+</resources>

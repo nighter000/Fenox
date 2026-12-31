@@ -109,6 +109,10 @@ internal fun SettingsContent(
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  if (themeMode == ThemeMode.Win98) {
+    com.local.filemanager.ui.win98.ControlPanel(versionName, appLanguage, onSelectTheme, onOpenCustomization, onOpenLanguages, onBack)
+    return
+  }
   Scaffold(
     modifier = modifier,
     containerColor = FmScreenBg,
@@ -162,6 +166,14 @@ internal fun SettingsContent(
             title = stringResource(R.string.settings_theme_dark),
             subtitle = stringResource(R.string.settings_theme_dark_desc),
             onClick = { onSelectTheme(ThemeMode.Dark) },
+          )
+          HorizontalDivider(color = FmDivider, modifier = Modifier.padding(start = 66.dp))
+          ThemeRow(
+            mode = ThemeMode.Win98,
+            selected = false,
+            title = stringResource(R.string.w98_theme),
+            subtitle = stringResource(R.string.w98_description),
+            onClick = { onSelectTheme(ThemeMode.Win98) },
           )
         }
       }
@@ -554,6 +566,10 @@ private fun TransitionSwatch(mode: TransitionMode) {
 /** Tiny phone-screen preview of what the theme looks like. */
 @Composable
 private fun ThemeSwatch(mode: ThemeMode) {
+  if (mode == ThemeMode.Win98) {
+    com.local.filemanager.ui.win98.Pixel(R.drawable.w98_my_computer, 34)
+    return
+  }
   val dark = mode == ThemeMode.Dark
   val screen = if (dark) Color(0xFF121212) else Color(0xFFF1F1F1)
   val bar = if (dark) Color(0xFF1A1A1A) else Color(0xFF2B2B2B)

@@ -188,6 +188,10 @@ internal fun NewFilesContent(
   onOpenEntry: (RecentFileEntry) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
+    com.local.filemanager.ui.win98.Recent(state, snackbarHostState, onBack, onRefresh, onClear, onOpenEntry)
+    return
+  }
   var menuExpanded by remember { mutableStateOf(false) }
   val locale = Locale.getDefault()
   val formatter = remember(locale) { SimpleDateFormat("MMM d, yyyy", locale) }
