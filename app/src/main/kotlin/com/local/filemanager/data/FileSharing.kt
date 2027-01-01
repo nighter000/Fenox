@@ -3,6 +3,9 @@ package com.local.filemanager.data
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import com.local.filemanager.R
@@ -79,6 +82,38 @@ object FileSharing {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
     }.getOrNull()
+  }
+
+  /** Intent that hands an APK straight to the system package installer. */
+  fun buildInstallIntent(context: Context, file: File): Intent? {
+    if (!file.exists() || file.isDirectory) return null
+    return runCatching {
+      val uri = FileProvider.getUriForFile(context, authority(context), file)
+      Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, "application/vnd.android.package-archive")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+    }.getOrNull()
+  }
+
+  /**
+   * Launches the system package installer for an APK, showing the phone's
+   * native "Update / Cancel" prompt. On Android O+ the user first needs to
+   * allow "Install unknown apps" for this app, so the permission settings
+   * screen is opened when that's not enabled. Returns false when nothing
+   * could be launched so the caller can surface an error.
+   */
+  fun install(context: Context, file: File): Boolean {
+    if (!file.exists() || file.isDirectory) return false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+      val settings = Intent(
+        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+        Uri.parse("package:${context.packageName}"),
+      )
+      if (runCatching { context.startActivity(settings) }.isSuccess) return true
+    }
+    val install = buildInstallIntent(context, file)
+    return install != null && runCatching { context.startActivity(install) }.isSuccess
   }
 
   /**

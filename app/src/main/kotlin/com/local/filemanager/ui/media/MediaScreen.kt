@@ -6,9 +6,12 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -47,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,10 +76,17 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.filemanager.R
 import com.local.filemanager.data.AnalysisCategory
+import com.local.filemanager.data.DeleteIssue
+import com.local.filemanager.data.DeleteResult
+import com.local.filemanager.data.FileClipboard
+import com.local.filemanager.data.FileClipboardState
+import com.local.filemanager.data.FileSharing
 import com.local.filemanager.data.MediaBucket
 import com.local.filemanager.data.MediaItem
 import com.local.filemanager.data.MediaKind
 import com.local.filemanager.data.MediaViewMode
+import com.local.filemanager.data.PasteIssue
+import com.local.filemanager.data.PasteResult
 import com.local.filemanager.data.SettingsStore
 import com.local.filemanager.data.ThumbnailLoader
 import com.local.filemanager.data.formatDate
@@ -83,6 +95,10 @@ import com.local.filemanager.data.formatSize
 import com.local.filemanager.playback.AudioTrack
 import com.local.filemanager.playback.toAudioTrack
 import com.local.filemanager.ui.browser.SortOption
+import com.local.filemanager.ui.common.DeleteDialog
+import com.local.filemanager.ui.common.PropertiesDialog
+import com.local.filemanager.ui.common.RenameDialog
+import com.local.filemanager.ui.common.SelectionActionBar
 import com.local.filemanager.ui.icons.BackArrowGlyph
 import com.local.filemanager.ui.icons.CategoryGlyph
 import com.local.filemanager.ui.icons.CheckGlyph
@@ -93,6 +109,7 @@ import com.local.filemanager.ui.icons.MediaBadge
 import com.local.filemanager.ui.icons.MediaBadgeGlyph
 import com.local.filemanager.ui.icons.MediaKindGlyph
 import com.local.filemanager.ui.icons.MoreGlyph
+import com.local.filemanager.ui.icons.PasteGlyph
 import com.local.filemanager.ui.icons.SearchGlyph
 import com.local.filemanager.ui.icons.SortGlyph
 import com.local.filemanager.ui.theme.FileManagerTheme
@@ -107,7 +124,9 @@ import com.local.filemanager.ui.theme.FmMediaSubLabel
 import com.local.filemanager.ui.theme.FmSearchHint
 import com.local.filemanager.ui.theme.FmTeal
 import com.local.filemanager.ui.theme.FmTextSecondary
+import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun MediaScreen(
@@ -116,6 +135,7 @@ fun MediaScreen(
   onNavigateHome: () -> Unit,
   onPlayVideo: (uri: String, title: String) -> Unit,
   onPlayAudio: (tracks: List<AudioTrack>, startIndex: Int) -> Unit,
+  onOpenPhoto: (path: String, title: String) -> Unit,
   gridColumns: Int,
   onGridColumnsChange: (Int) -> Unit,
   viewMode: MediaViewMode,
@@ -123,18 +143,67 @@ fun MediaScreen(
   modifier: Modifier = Modifier,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val clipboard by FileClipboard.state.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val snackbarHostState = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
 
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
+
+  LaunchedEffect(viewModel) {
+    viewModel.events.collect { event ->
+      snackbarHostState.currentSnackbarData?.dismiss()
+      snackbarHostState.showSnackbar(
+        message = mediaEventMessage(context, event),
+        duration = SnackbarDuration.Short,
+      )
+    }
+  }
+
+  fun showMessage(text: String) {
+    scope.launch {
+      snackbarHostState.currentSnackbarData?.dismiss()
+      snackbarHostState.showSnackbar(message = text, duration = SnackbarDuration.Short)
+    }
+  }
+
+  fun shareSelected() {
+    val files = state.selectedItems.mapNotNull { it.path }.map(::File).filter { it.isFile }
+    if (files.isEmpty()) {
+      showMessage(context.getString(R.string.share_no_files))
+      return
+    }
+    val intent = FileSharing.buildShareIntent(context, files)
+    if (intent != null && runCatching { context.startActivity(intent) }.isSuccess) {
+      viewModel.clearSelection()
+    } else {
+      showMessage(context.getString(R.string.share_failed))
+    }
+  }
+
+  fun openSelectedWith() {
+    val item = state.selectedItems.singleOrNull() ?: return
+    val path = item.path ?: return
+    val intent = FileSharing.buildOpenIntent(context, File(path))
+    if (intent != null && runCatching { context.startActivity(intent) }.isSuccess) {
+      viewModel.clearSelection()
+    } else {
+      showMessage(context.getString(R.string.open_with_failed))
+    }
+  }
 
   BackHandler(enabled = state.selectedBucket != null) { viewModel.closeBucket() }
 
   MediaContent(
     state = state,
+    clipboard = clipboard,
     snackbarHostState = snackbarHostState,
     onBack = {
-      if (state.selectedBucket != null) viewModel.closeBucket() else onBack()
+      when {
+        state.selectedIds.isNotEmpty() || state.selectedBucketIds.isNotEmpty() -> viewModel.clearSelection()
+        state.selectedBucket != null -> viewModel.closeBucket()
+        else -> onBack()
+      }
     },
     onNavigateHome = onNavigateHome,
     onOpenBucket = { viewModel.openBucket(it) },
@@ -146,9 +215,39 @@ fun MediaScreen(
     onGridColumnsChange = onGridColumnsChange,
     viewMode = viewMode,
     onViewModeChange = onViewModeChange,
+    onSelectItem = { viewModel.selectItem(it) },
+    onToggleItem = { viewModel.toggleItem(it) },
+    onSelectBucket = { viewModel.selectBucket(it) },
+    onToggleBucket = { viewModel.toggleBucket(it) },
+    onStartRenameBucket = { viewModel.startRenameBucket(it) },
+    onClearSelection = { viewModel.clearSelection() },
+    onCopySelected = { viewModel.copySelected() },
+    onCutSelected = { viewModel.cutSelected() },
+    onPasteHere = { viewModel.pasteHere() },
+    onClearClipboard = { viewModel.clearClipboard() },
+    onStartRename = { viewModel.startRename(it) },
+    onRenameInputChange = { viewModel.setRenameInput(it) },
+    onConfirmRename = { viewModel.confirmRename() },
+    onDismissRename = { viewModel.dismissRenameDialog() },
+    onStartDelete = { viewModel.startDelete() },
+    onConfirmDelete = { viewModel.confirmDelete(it) },
+    onDismissDelete = { viewModel.dismissDeleteDialog() },
+    onShareSelected = { shareSelected() },
+    onOpenSelectedWith = { openSelectedWith() },
+    onShowProperties = { viewModel.showProperties() },
+    onDismissProperties = { viewModel.dismissPropertiesDialog() },
     onOpenItem = { item ->
       when (state.kind) {
-        MediaKind.Image -> openMedia(context, item, state.kind, snackbarHostState)
+        MediaKind.Image -> {
+          // Prefer the built-in viewer; fall back to the system chooser for
+          // items without a readable path (e.g. cloud/media providers).
+          val file = item.path?.let(::File)
+          if (file != null && file.exists() && file.isFile) {
+            onOpenPhoto(item.path, item.name)
+          } else {
+            openMedia(context, item, state.kind, snackbarHostState)
+          }
+        }
         MediaKind.Video -> onPlayVideo(item.uri, item.name)
         MediaKind.Audio -> {
           // Queue = the items as currently displayed (sorted / filtered).
@@ -159,6 +258,66 @@ fun MediaScreen(
     },
     modifier = modifier,
   )
+}
+
+private fun mediaEventMessage(context: Context, event: MediaEvent): String = when (event) {
+  is MediaEvent.ClipboardChanged -> context.resources.getQuantityString(
+    if (event.cut) R.plurals.cut_to_clipboard else R.plurals.copied_to_clipboard,
+    event.count,
+    event.count,
+  )
+  MediaEvent.ClipboardCleared -> context.getString(R.string.clipboard_cleared)
+  MediaEvent.Busy -> context.getString(R.string.clipboard_busy)
+  is MediaEvent.PasteFinished -> mediaPasteResultMessage(context, event.result)
+  is MediaEvent.Renamed -> context.getString(R.string.renamed_to, event.newName)
+  is MediaEvent.Deleted -> mediaDeleteResultMessage(context, event.result)
+}
+
+private fun mediaPasteResultMessage(context: Context, result: PasteResult): String {
+  if (result.failedCount > 0 && result.pastedCount == 0 && result.unchanged.isEmpty()) {
+    return when (result.failed.first().issue) {
+      PasteIssue.NotFound -> context.getString(R.string.paste_error_not_found)
+      PasteIssue.IntoItself -> context.getString(R.string.paste_error_into_itself)
+      PasteIssue.PermissionDenied -> context.getString(R.string.paste_error_permission)
+      PasteIssue.Failed -> context.getString(R.string.paste_error_failed)
+    }
+  }
+  val parts = ArrayList<String>()
+  if (result.pastedCount > 0) {
+    parts += context.resources.getQuantityString(
+      if (result.cut) R.plurals.paste_moved_done else R.plurals.paste_copied_done,
+      result.pastedCount,
+      result.pastedCount,
+    )
+  }
+  if (result.failedCount > 0) {
+    parts += context.getString(R.string.paste_partial_failed, result.failedCount)
+  }
+  if (result.unchanged.isNotEmpty()) {
+    parts += context.getString(R.string.paste_unchanged, result.unchanged.size)
+  }
+  return if (parts.isEmpty()) context.getString(R.string.paste_error_failed) else parts.joinToString(", ")
+}
+
+private fun mediaDeleteResultMessage(context: Context, result: DeleteResult): String {
+  if (result.failedCount > 0 && result.deletedCount == 0) {
+    return when (result.failed.first().issue) {
+      DeleteIssue.PermissionDenied -> context.getString(R.string.delete_error_permission)
+      DeleteIssue.Failed -> context.getString(R.string.delete_error_failed)
+    }
+  }
+  val parts = ArrayList<String>()
+  if (result.deletedCount > 0) {
+    parts += context.resources.getQuantityString(
+      R.plurals.trashed_items,
+      result.deletedCount,
+      result.deletedCount,
+    )
+  }
+  if (result.failedCount > 0) {
+    parts += context.getString(R.string.delete_partial_failed, result.failedCount)
+  }
+  return if (parts.isEmpty()) context.getString(R.string.delete_error_failed) else parts.joinToString(", ")
 }
 
 private fun openMedia(
@@ -196,23 +355,44 @@ internal fun MediaContent(
   onQueryChange: (String) -> Unit,
   onSortChange: (SortOption) -> Unit,
   onOpenItem: (MediaItem) -> Unit,
+  clipboard: FileClipboardState = FileClipboardState(),
+  onSelectItem: (Long) -> Unit = {},
+  onToggleItem: (Long) -> Unit = {},
+  onSelectBucket: (String) -> Unit = {},
+  onToggleBucket: (String) -> Unit = {},
+  onStartRenameBucket: (MediaBucket) -> Unit = {},
+  onClearSelection: () -> Unit = {},
+  onCopySelected: () -> Unit = {},
+  onCutSelected: () -> Unit = {},
+  onPasteHere: () -> Unit = {},
+  onClearClipboard: () -> Unit = {},
+  onStartRename: (MediaItem) -> Unit = {},
+  onRenameInputChange: (String) -> Unit = {},
+  onConfirmRename: () -> Unit = {},
+  onDismissRename: () -> Unit = {},
+  onStartDelete: () -> Unit = {},
+  onConfirmDelete: (Boolean) -> Unit = {},
+  onDismissDelete: () -> Unit = {},
+  onShareSelected: () -> Unit = {},
+  onOpenSelectedWith: () -> Unit = {},
+  onShowProperties: () -> Unit = {},
+  onDismissProperties: () -> Unit = {},
   gridColumns: Int = SettingsStore.DEFAULT_GRID_COLUMNS,
   onGridColumnsChange: (Int) -> Unit = {},
   viewMode: MediaViewMode = if (state.kind == MediaKind.Audio) MediaViewMode.List else MediaViewMode.Grid,
   onViewModeChange: (MediaViewMode) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Gallery(state, snackbarHostState, onBack, onNavigateHome,
-      onOpenBucket, onCloseBucket, onRefresh, onQueryChange, onSortChange, onOpenItem,
-      gridColumns, onGridColumnsChange, viewMode, onViewModeChange)
-    return
-  }
   var searchActive by rememberSaveable { mutableStateOf(false) }
   var sortExpanded by remember { mutableStateOf(false) }
   var moreExpanded by remember { mutableStateOf(false) }
 
+  val selectionMode = state.selectedIds.isNotEmpty() || state.selectedBucketIds.isNotEmpty()
+  val selectedItems = state.selectedItems
+  val selectedBuckets = state.selectedBuckets
   val inBucket = state.selectedBucket != null
+
+  BackHandler(enabled = selectionMode) { onClearSelection() }
   // The grid column setting is offered on the Videos and Audio categories only.
   val supportsGridSetting = state.kind == MediaKind.Video || state.kind == MediaKind.Audio
   val columns = if (supportsGridSetting) {
@@ -239,7 +419,17 @@ internal fun MediaContent(
       Column {
         TopAppBar(
           title = {
-            if (searchActive) {
+          when {
+            selectionMode -> {
+              Text(
+                text = stringResource(R.string.selected_count, state.selectedCount),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+            searchActive -> {
               BasicTextField(
                 value = state.query,
                 onValueChange = onQueryChange,
@@ -260,7 +450,7 @@ internal fun MediaContent(
                   }
                 },
               )
-            } else {
+            } else -> {
               Text(
                 text = stringResource(mediaTitleRes(state.kind)),
                 fontSize = 20.sp,
@@ -269,12 +459,21 @@ internal fun MediaContent(
                 overflow = TextOverflow.Ellipsis,
               )
             }
-          },
-          navigationIcon = {
-            IconButton(onClick = onBack) { BackArrowGlyph() }
+          }
+        },
+        navigationIcon = {
+            if (selectionMode) {
+              IconButton(onClick = onClearSelection) {
+                CloseGlyph(tint = FmAppBarContent)
+              }
+            } else {
+              IconButton(onClick = onBack) { BackArrowGlyph() }
+            }
           },
           actions = {
-            if (searchActive) {
+            when {
+              selectionMode -> Unit
+              searchActive -> {
               IconButton(
                 onClick = {
                   onQueryChange("")
@@ -283,7 +482,14 @@ internal fun MediaContent(
               ) {
                 CloseGlyph(tint = FmAppBarContent)
               }
-            } else {
+            } else -> {
+              // Paste into the open bucket's folder when the app-wide clipboard has items.
+              val pasteable = clipboard.isActive && inBucket && state.pasteDestination != null
+              if (pasteable) {
+                IconButton(onClick = onPasteHere, enabled = !state.busy) {
+                  PasteGlyph(tint = if (state.busy) FmAppBarContent.copy(alpha = 0.4f) else FmAppBarContent)
+                }
+              }
               IconButton(onClick = { searchActive = true }) { SearchGlyph() }
               Box {
                 IconButton(onClick = { sortExpanded = true }) { SortGlyph() }
@@ -388,8 +594,9 @@ internal fun MediaContent(
                 }
               }
             }
-          },
-          colors = TopAppBarDefaults.topAppBarColors(
+          }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
             containerColor = FmMediaBar,
             titleContentColor = FmAppBarContent,
             navigationIconContentColor = FmAppBarContent,
@@ -401,6 +608,32 @@ internal fun MediaContent(
           bucketName = state.selectedBucket?.name,
           onNavigateHome = onNavigateHome,
           onCloseBucket = onCloseBucket,
+        )
+      }
+    },
+    bottomBar = {
+      if (selectionMode) {
+        val singleBucket = selectedBuckets.singleOrNull()
+        val singleItem = selectedItems.singleOrNull()
+        val foldersOnly = selectedBuckets.isNotEmpty()
+        SelectionActionBar(
+          selectedCount = state.selectedCount,
+          canRename = singleBucket != null || singleItem != null,
+          canOpenWith = !foldersOnly && singleItem != null && singleItem.path != null,
+          canShare = !foldersOnly && selectedItems.any { it.path != null },
+          enabled = !state.busy,
+          onCopy = onCopySelected,
+          onCut = onCutSelected,
+          onRename = {
+            when {
+              singleBucket != null -> onStartRenameBucket(singleBucket)
+              singleItem != null -> onStartRename(singleItem)
+            }
+          },
+          onDelete = onStartDelete,
+          onQuickShare = onShareSelected,
+          onOpenWith = onOpenSelectedWith,
+          onProperties = onShowProperties,
         )
       }
     },
@@ -434,7 +667,9 @@ internal fun MediaContent(
                 BucketListRow(
                   bucket = bucket,
                   kind = state.kind,
-                  onClick = { onOpenBucket(bucket.id) },
+                  selected = bucket.id in state.selectedBucketIds,
+                  onClick = { if (selectionMode) onToggleBucket(bucket.id) else onOpenBucket(bucket.id) },
+                  onLongClick = { onSelectBucket(bucket.id) },
                 )
                 HorizontalDivider(color = FmMediaDivider)
               }
@@ -452,7 +687,9 @@ internal fun MediaContent(
                   bucket = bucket,
                   kind = state.kind,
                   sizePx = thumbnailSizePx,
-                  onClick = { onOpenBucket(bucket.id) },
+                  selected = bucket.id in state.selectedBucketIds,
+                  onClick = { if (selectionMode) onToggleBucket(bucket.id) else onOpenBucket(bucket.id) },
+                  onLongClick = { onSelectBucket(bucket.id) },
                 )
               }
             }
@@ -473,7 +710,9 @@ internal fun MediaContent(
                 MediaItemListRow(
                   item = item,
                   kind = state.kind,
-                  onClick = { onOpenItem(item) },
+                  selected = item.id in state.selectedIds,
+                  onClick = { if (selectionMode) onToggleItem(item.id) else onOpenItem(item) },
+                  onLongClick = { onSelectItem(item.id) },
                 )
                 HorizontalDivider(color = FmMediaDivider)
               }
@@ -491,7 +730,9 @@ internal fun MediaContent(
                   item = item,
                   kind = state.kind,
                   sizePx = thumbnailSizePx,
-                  onClick = { onOpenItem(item) },
+                  selected = item.id in state.selectedIds,
+                  onClick = { if (selectionMode) onToggleItem(item.id) else onOpenItem(item) },
+                  onLongClick = { onSelectItem(item.id) },
                 )
               }
             }
@@ -499,6 +740,35 @@ internal fun MediaContent(
         }
       }
     }
+  }
+
+  val renameDialog = state.renameDialog
+  if (renameDialog != null) {
+    RenameDialog(
+      dialog = renameDialog,
+      busy = state.busy,
+      onNameChange = onRenameInputChange,
+      onConfirm = onConfirmRename,
+      onDismiss = onDismissRename,
+    )
+  }
+
+  val deleteDialog = state.deleteDialog
+  if (deleteDialog != null) {
+    DeleteDialog(
+      dialog = deleteDialog,
+      busy = state.busy,
+      onConfirm = onConfirmDelete,
+      onDismiss = onDismissDelete,
+    )
+  }
+
+  val propertiesDialog = state.propertiesDialog
+  if (propertiesDialog != null) {
+    PropertiesDialog(
+      dialog = propertiesDialog,
+      onDismiss = onDismissProperties,
+    )
   }
 }
 
@@ -554,13 +824,21 @@ private fun MediaBreadcrumbBar(
   HorizontalDivider(color = FmMediaDivider, thickness = 1.dp)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BucketListRow(bucket: MediaBucket, kind: MediaKind, onClick: () -> Unit) {
+private fun BucketListRow(
+  bucket: MediaBucket,
+  kind: MediaKind,
+  onClick: () -> Unit,
+  onLongClick: (() -> Unit)? = null,
+  selected: Boolean = false,
+) {
   Row(
     modifier = Modifier
       .fillMaxWidth()
       .height(64.dp)
-      .clickable(onClick = onClick),
+      .background(if (selected) FmTeal.copy(alpha = 0.12f) else Color.Transparent)
+      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Box(modifier = Modifier.size(64.dp)) {
@@ -599,12 +877,20 @@ private fun BucketListRow(bucket: MediaBucket, kind: MediaKind, onClick: () -> U
   }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MediaItemListRow(item: MediaItem, kind: MediaKind, onClick: () -> Unit) {
+private fun MediaItemListRow(
+  item: MediaItem,
+  kind: MediaKind,
+  onClick: () -> Unit,
+  onLongClick: (() -> Unit)? = null,
+  selected: Boolean = false,
+) {
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .clickable(onClick = onClick)
+      .background(if (selected) FmTeal.copy(alpha = 0.12f) else Color.Transparent)
+      .combinedClickable(onClick = onClick, onLongClick = onLongClick)
       .padding(horizontal = 10.dp, vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -678,19 +964,28 @@ private fun MediaItemListRow(item: MediaItem, kind: MediaKind, onClick: () -> Un
   }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BucketCell(bucket: MediaBucket, kind: MediaKind, sizePx: Int, onClick: () -> Unit) {
+private fun BucketCell(
+  bucket: MediaBucket,
+  kind: MediaKind,
+  sizePx: Int,
+  onClick: () -> Unit,
+  onLongClick: (() -> Unit)? = null,
+  selected: Boolean = false,
+) {
   Column(
     modifier = Modifier
       .fillMaxWidth()
-      .clickable(onClick = onClick)
+      .combinedClickable(onClick = onClick, onLongClick = onLongClick)
       .padding(bottom = 8.dp),
   ) {
     Box(
       modifier = Modifier
         .fillMaxWidth()
         .aspectRatio(1f)
-        .clip(RoundedCornerShape(2.dp)),
+        .clip(RoundedCornerShape(2.dp))
+        .then(if (selected) Modifier.border(2.dp, FmTeal, RoundedCornerShape(2.dp)) else Modifier),
     ) {
       MediaThumbnail(
         item = bucket.cover,
@@ -699,6 +994,19 @@ private fun BucketCell(bucket: MediaBucket, kind: MediaKind, sizePx: Int, onClic
         sizePx = sizePx,
         modifier = Modifier.fillMaxSize(),
       )
+      if (selected) {
+        Box(
+          modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(4.dp)
+            .size(22.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(FmTeal),
+          contentAlignment = Alignment.Center,
+        ) {
+          CheckGlyph(modifier = Modifier.size(14.dp), tint = Color.White)
+        }
+      }
       MediaBadgeGlyph(
         badge = badgeFor(kind, bucket.name),
         modifier = Modifier
@@ -720,19 +1028,28 @@ private fun BucketCell(bucket: MediaBucket, kind: MediaKind, sizePx: Int, onClic
   }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MediaItemCell(item: MediaItem, kind: MediaKind, sizePx: Int, onClick: () -> Unit) {
+private fun MediaItemCell(
+  item: MediaItem,
+  kind: MediaKind,
+  sizePx: Int,
+  onClick: () -> Unit,
+  onLongClick: (() -> Unit)? = null,
+  selected: Boolean = false,
+) {
   Column(
     modifier = Modifier
       .fillMaxWidth()
-      .clickable(onClick = onClick)
+      .combinedClickable(onClick = onClick, onLongClick = onLongClick)
       .padding(bottom = 8.dp),
   ) {
     Box(
       modifier = Modifier
         .fillMaxWidth()
         .aspectRatio(1f)
-        .clip(RoundedCornerShape(2.dp)),
+        .clip(RoundedCornerShape(2.dp))
+        .then(if (selected) Modifier.border(2.dp, FmTeal, RoundedCornerShape(2.dp)) else Modifier),
     ) {
       MediaThumbnail(
         item = item,
@@ -741,6 +1058,19 @@ private fun MediaItemCell(item: MediaItem, kind: MediaKind, sizePx: Int, onClick
         sizePx = sizePx,
         modifier = Modifier.fillMaxSize(),
       )
+      if (selected) {
+        Box(
+          modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(4.dp)
+            .size(22.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(FmTeal),
+          contentAlignment = Alignment.Center,
+        ) {
+          CheckGlyph(modifier = Modifier.size(14.dp), tint = Color.White)
+        }
+      }
       if ((kind == MediaKind.Video || kind == MediaKind.Audio) && item.durationMs > 0L) {
         Box(
           modifier = Modifier
@@ -774,7 +1104,7 @@ private fun MediaItemCell(item: MediaItem, kind: MediaKind, sizePx: Int, onClick
 }
 
 @Composable
-internal fun MediaThumbnail(
+private fun MediaThumbnail(
   item: MediaItem,
   kind: MediaKind,
   seed: String,

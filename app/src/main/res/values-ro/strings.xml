@@ -73,6 +73,16 @@
     <string name="bookmark_removed">Marcaj eliminat</string>
     <string name="action_paste_here">Lipește aici</string>
     <string name="action_clear_clipboard">Golește clipboardul</string>
+    <string name="action_new">Nou</string>
+    <string name="action_new_folder">Dosar</string>
+    <string name="action_new_file">Fișier</string>
+    <string name="action_analyze">Analizează</string>
+    <string name="create_folder_title">Dosar nou</string>
+    <string name="create_file_title">Fișier nou</string>
+    <string name="create_label">Nume</string>
+    <string name="create_folder_done">Creat dosarul „%1$s”</string>
+    <string name="create_file_done">Creat fișierul „%1$s”</string>
+    <string name="create_error_failed">Nu s-a putut crea acest element</string>
     <string name="clipboard_cleared">Clipboard golit</string>
     <string name="clipboard_busy">O operațiune de fișiere este încă în curs</string>
     <plurals name="copied_to_clipboard">
@@ -301,4 +311,12 @@
     <string name="player_rotate">Rotește ecranul</string>
     <string name="player_unknown_artist">Artist necunoscut</string>
     <string name="player_unknown_title">Titlu necunoscut</string>
+
+    <!-- Built-in image viewer -->
+    <string name="viewer_title">Imagine</string>
+    <string name="viewer_failed">Nu pot afișa această imagine</string>
+    <string name="viewer_zoom">Mărește</string>
+    <string name="viewer_fit">Potrivește pe ecran</string>
+    <string name="viewer_hint">Glisează în jos pentru a închide</string>
+    <string name="install_failed">Nu am putut instala acest fișier</string>
 </resources>

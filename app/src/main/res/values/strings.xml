@@ -72,6 +72,16 @@
     <string name="bookmark_removed">Bookmark removed</string>
     <string name="action_paste_here">Paste here</string>
     <string name="action_clear_clipboard">Clear clipboard</string>
+    <string name="action_new">New</string>
+    <string name="action_new_folder">Folder</string>
+    <string name="action_new_file">File</string>
+    <string name="action_analyze">Analyze</string>
+    <string name="create_folder_title">New folder</string>
+    <string name="create_file_title">New file</string>
+    <string name="create_label">Name</string>
+    <string name="create_folder_done">Created folder “%1$s”</string>
+    <string name="create_file_done">Created file “%1$s”</string>
+    <string name="create_error_failed">Couldn’t create this item</string>
     <string name="clipboard_cleared">Clipboard cleared</string>
     <string name="clipboard_busy">A file operation is still running</string>
     <plurals name="copied_to_clipboard">
@@ -211,10 +221,31 @@
     <string name="settings_icons">Icons</string>
     <string name="settings_customization">Customization</string>
     <string name="settings_customization_desc">Theme colors, icons, transitions &amp; folder color</string>
+    <string name="settings_classic_themes">Classic themes</string>
+    <string name="settings_theme_modern">Fenox classic</string>
+    <string name="settings_theme_modern_desc">Keep the current Fenox appearance</string>
+    <string name="settings_theme_windows98">Windows 98</string>
+    <string name="settings_theme_windows98_desc">Pixel-style type and classic desktop colors</string>
+    <string name="settings_windows98_colors">Windows 98 colors</string>
+    <string name="settings_windows98_colors_desc">Edit each color part with a #RRGGBB value</string>
+    <string name="settings_windows98_reset">Reset classic colors</string>
+    <string name="settings_windows98_desktop">Desktop</string>
+    <string name="settings_windows98_title_bar">Title bar</string>
+    <string name="settings_windows98_title_text">Title text</string>
+    <string name="settings_windows98_window">Window</string>
+    <string name="settings_windows98_panel">Panel / toolbar</string>
+    <string name="settings_windows98_text">Main text</string>
+    <string name="settings_windows98_secondary_text">Secondary text</string>
+    <string name="settings_windows98_highlight">Highlight / buttons</string>
+    <string name="settings_windows98_highlight_text">Highlight text</string>
+    <string name="settings_windows98_border">Borders</string>
+    <string name="settings_windows98_divider">Dividers</string>
+    <string name="settings_windows98_error">Error / warning accents</string>
     <string name="settings_color_palette">Material You (M3) colors</string>
     <string name="settings_material_you_theme">Dynamic wallpaper colors</string>
     <string name="settings_material_you_theme_desc">Apply Material You colors across the whole app (Android 12+, tonal teal fallback on older devices)</string>
     <string name="settings_material_you_theme_note">Uses your wallpaper palette for backgrounds, app bars, cards, buttons, and accents while keeping your manual Light/Dark choice.</string>
+    <string name="settings_material_you_theme_paused">Dynamic colors are paused while Windows 98 is selected and will be restored with Fenox classic.</string>
     <string name="settings_folder_color">Folder color</string>
     <string name="settings_folder_color_note">Pick any preset or use the RGB sliders and hex code to choose any color for your folders.</string>
     <string name="settings_folder_color_reset">Reset</string>
@@ -298,4 +329,12 @@
     <string name="player_rotate">Rotate screen</string>
     <string name="player_unknown_artist">Unknown artist</string>
     <string name="player_unknown_title">Unknown title</string>
+
+    <!-- Built-in image viewer -->
+    <string name="viewer_title">Image</string>
+    <string name="viewer_failed">Couldn’t display this image</string>
+    <string name="viewer_zoom">Zoom in</string>
+    <string name="viewer_fit">Fit to screen</string>
+    <string name="viewer_hint">Swipe down to close</string>
+    <string name="install_failed">Couldn\'t install this file</string>
 </resources>

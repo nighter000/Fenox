@@ -171,6 +171,7 @@ fun BrowserScreen(
   onOpenPath: (path: String, analyze: Boolean) -> Unit,
   onPlayVideo: (uri: String, title: String) -> Unit,
   onPlayAudio: (tracks: List<AudioTrack>, startIndex: Int) -> Unit,
+  onOpenPhoto: (path: String, title: String) -> Unit,
   bookmarkedPaths: List<String>,
   onAddBookmark: (String) -> Unit,
   onRemoveBookmark: (String) -> Unit,
@@ -250,6 +251,12 @@ fun BrowserScreen(
     onSortChange = { viewModel.setSort(it) },
     onOpenFile = { entry ->
       when (fileKindFor(entry.name)) {
+        FileKind.Image -> onOpenPhoto(entry.path, entry.name)
+        FileKind.Apk -> {
+          if (!FileSharing.install(context, File(entry.path))) {
+            showMessage(context.getString(R.string.install_failed))
+          }
+        }
         FileKind.Video -> onPlayVideo(Uri.fromFile(File(entry.path)).toString(), entry.name)
         FileKind.Audio -> {
           // Queue = the audio files of this folder in the order they are shown.
@@ -416,21 +423,6 @@ internal fun BrowserContent(
   onDismissCreate: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Explorer(
-      state, snackbarHostState, onOpenPath, onNavigateHome,
-      onRefresh, onQueryChange, onSortChange, clipboard,
-      onOpenFile, onSelectEntry, onToggleEntry, onClearSelection,
-      onCopySelected, onCutSelected, onPasteHere, onClearClipboard,
-      onStartRename, onShareSelected, onOpenSelectedWith, onRenameInputChange,
-      onConfirmRename, onDismissRename, isCurrentBookmarked, onStartDelete,
-      onConfirmDelete, onDismissDelete, onToggleBookmark, onCompressSelected,
-      onShowProperties, onDismissProperties, onOpenSettings, onOpenAnalysis,
-      onStartCreate, onCreateInputChange, onConfirmCreate, onDismissCreate,
-      modifier,
-    )
-    return
-  }
   var searchActive by rememberSaveable { mutableStateOf(false) }
   var sortExpanded by remember { mutableStateOf(false) }
   var moreExpanded by remember { mutableStateOf(false) }
@@ -1666,7 +1658,7 @@ private fun badgeFor(folderName: String): FolderBadge {
   }
 }
 
-internal fun sortLabelRes(option: SortOption): Int = when (option) {
+private fun sortLabelRes(option: SortOption): Int = when (option) {
   SortOption.NameAsc -> R.string.sort_name_asc
   SortOption.NameDesc -> R.string.sort_name_desc
   SortOption.DateNewest -> R.string.sort_date_newest

@@ -1,9 +1,12 @@
 package com.local.filemanager.ui.recyclebin
 
 import android.os.Environment
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,8 +63,10 @@ import com.local.filemanager.R
 import com.local.filemanager.data.TrashEntry
 import com.local.filemanager.data.formatDate
 import com.local.filemanager.data.formatSize
+import com.local.filemanager.ui.common.SelectionAction
 import com.local.filemanager.ui.icons.BackArrowGlyph
 import com.local.filemanager.ui.icons.ChevronRightGlyph
+import com.local.filemanager.ui.icons.CloseGlyph
 import com.local.filemanager.ui.icons.FileRowIcon
 import com.local.filemanager.ui.icons.FolderRowIcon
 import com.local.filemanager.ui.icons.HomeBreadcrumbIcon
@@ -99,7 +106,9 @@ fun RecycleBinScreen(
   RecycleBinContent(
     state = state,
     snackbarHostState = snackbarHostState,
-    onBack = onBack,
+    onBack = {
+      if (state.selectedIds.isNotEmpty()) viewModel.clearSelection() else onBack()
+    },
     onNavigateHome = onNavigateHome,
     onRefresh = { viewModel.refresh() },
     onRestore = { entry ->
@@ -116,6 +125,23 @@ fun RecycleBinScreen(
         }
       }
     },
+    onRestoreSelected = {
+      viewModel.restoreSelected { count ->
+        scope.launch {
+          snackbarHostState.showSnackbar(context.getString(R.string.recycle_bin_restored, count))
+        }
+      }
+    },
+    onDeleteForeverSelected = {
+      viewModel.deleteForeverSelected { count ->
+        scope.launch {
+          snackbarHostState.showSnackbar(context.getString(R.string.recycle_bin_deleted_forever, count))
+        }
+      }
+    },
+    onSelectItem = { viewModel.selectItem(it) },
+    onToggleItem = { viewModel.toggleItem(it) },
+    onClearSelection = { viewModel.clearSelection() },
     onEmptyAll = {
       viewModel.emptyAll { freed ->
         scope.launch {
@@ -139,16 +165,21 @@ internal fun RecycleBinContent(
   onRefresh: () -> Unit,
   onRestore: (TrashEntry) -> Unit,
   onDeleteForever: (TrashEntry) -> Unit,
+  onRestoreSelected: () -> Unit = {},
+  onDeleteForeverSelected: () -> Unit = {},
+  onSelectItem: (String) -> Unit = {},
+  onToggleItem: (String) -> Unit = {},
+  onClearSelection: () -> Unit = {},
   onEmptyAll: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Bin(state, snackbarHostState, onBack, onRefresh, onRestore, onDeleteForever, onEmptyAll)
-    return
-  }
   var menuExpanded by remember { mutableStateOf(false) }
   var confirmEmpty by remember { mutableStateOf(false) }
   var confirmItemDelete by remember { mutableStateOf<TrashEntry?>(null) }
+  val selectionMode = state.selectedIds.isNotEmpty()
+  val selectedItems = state.selectedItems
+
+  BackHandler(enabled = selectionMode) { onClearSelection() }
 
   Scaffold(
     modifier = modifier,
@@ -157,33 +188,49 @@ internal fun RecycleBinContent(
     topBar = {
       TopAppBar(
         title = {
-          Text(
-            text = stringResource(R.string.cat_recycle_bin),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Medium,
-          )
+          if (selectionMode) {
+            Text(
+              text = stringResource(R.string.selected_count, state.selectedIds.size),
+              fontSize = 20.sp,
+              fontWeight = FontWeight.Medium,
+            )
+          } else {
+            Text(
+              text = stringResource(R.string.cat_recycle_bin),
+              fontSize = 20.sp,
+              fontWeight = FontWeight.Medium,
+            )
+          }
         },
         navigationIcon = {
-          IconButton(onClick = onBack) { BackArrowGlyph() }
+          if (selectionMode) {
+            IconButton(onClick = onClearSelection) {
+              CloseGlyph(tint = FmAppBarContent)
+            }
+          } else {
+            IconButton(onClick = onBack) { BackArrowGlyph() }
+          }
         },
         actions = {
-          IconButton(onClick = { menuExpanded = true }) { MoreGlyph() }
-          DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.refresh)) },
-              onClick = {
-                menuExpanded = false
-                onRefresh()
-              },
-            )
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.recycle_bin_empty_btn)) },
-              enabled = state.items.isNotEmpty() && !state.busy,
-              onClick = {
-                menuExpanded = false
-                confirmEmpty = true
-              },
-            )
+          if (!selectionMode) {
+            IconButton(onClick = { menuExpanded = true }) { MoreGlyph() }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+              DropdownMenuItem(
+                text = { Text(stringResource(R.string.refresh)) },
+                onClick = {
+                  menuExpanded = false
+                  onRefresh()
+                },
+              )
+              DropdownMenuItem(
+                text = { Text(stringResource(R.string.recycle_bin_empty_btn)) },
+                enabled = state.items.isNotEmpty() && !state.busy,
+                onClick = {
+                  menuExpanded = false
+                  confirmEmpty = true
+                },
+              )
+            }
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -193,6 +240,49 @@ internal fun RecycleBinContent(
           actionIconContentColor = FmAppBarContent,
         ),
       )
+    },
+    bottomBar = {
+      if (selectionMode) {
+        Surface(color = FmCardBg) {
+          Column {
+            HorizontalDivider(color = FmDivider, thickness = 1.dp)
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(62.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              SelectionAction(
+                label = stringResource(R.string.recycle_bin_restore),
+                enabled = !state.busy && selectedItems.isNotEmpty(),
+                onClick = onRestoreSelected,
+                modifier = Modifier.weight(1f),
+              ) { tint ->
+                Icon(
+                  painter = painterResource(R.drawable.ic_my_restore),
+                  contentDescription = null,
+                  tint = tint,
+                  modifier = Modifier.size(22.dp),
+                )
+              }
+              SelectionAction(
+                label = stringResource(R.string.recycle_bin_delete_forever),
+                enabled = !state.busy && selectedItems.isNotEmpty(),
+                onClick = onDeleteForeverSelected,
+                modifier = Modifier.weight(1f),
+              ) { tint ->
+                Icon(
+                  painter = painterResource(R.drawable.ic_my_recycle_bin),
+                  contentDescription = null,
+                  tint = tint,
+                  modifier = Modifier.size(21.dp),
+                )
+              }
+            }
+          }
+        }
+      }
     },
   ) { innerPadding ->
     Column(
@@ -269,7 +359,10 @@ internal fun RecycleBinContent(
                 entry = entry,
                 rootPath = rootPath,
                 enabled = !state.busy,
+                selected = entry.id in state.selectedIds,
+                onClick = { if (selectionMode) onToggleItem(entry.id) else onRestore(entry) },
                 onRestore = { onRestore(entry) },
+                onLongClick = { onSelectItem(entry.id) },
                 onDeleteForever = { confirmItemDelete = entry },
               )
               HorizontalDivider(color = FmDivider)
@@ -367,19 +460,24 @@ internal fun RecycleBinContent(
   }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TrashItemRow(
   entry: TrashEntry,
   rootPath: String,
   enabled: Boolean,
+  selected: Boolean = false,
+  onClick: () -> Unit,
   onRestore: () -> Unit,
+  onLongClick: (() -> Unit)? = null,
   onDeleteForever: () -> Unit,
 ) {
   val parentPath = File(entry.originalPath).parent?.removePrefix(rootPath)?.ifEmpty { "/" } ?: "/"
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .clickable(enabled = enabled, onClick = onRestore)
+      .background(if (selected) FmTeal.copy(alpha = 0.12f) else Color.Transparent)
+      .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
       .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {

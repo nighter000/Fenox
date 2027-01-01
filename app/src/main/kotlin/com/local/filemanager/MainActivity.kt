@@ -45,6 +45,8 @@ class MainActivity : ComponentActivity() {
     AudioPlayback.init(applicationContext)
     setContent {
       val themeMode by settings.themeMode.collectAsStateWithLifecycle()
+      val themeStyle by settings.themeStyle.collectAsStateWithLifecycle()
+      val windows98Colors by settings.windows98Colors.collectAsStateWithLifecycle()
       val appLanguage by settings.appLanguage.collectAsStateWithLifecycle()
       val iconStyle by settings.iconStyle.collectAsStateWithLifecycle()
       val folderColorArgb by settings.folderColorArgb.collectAsStateWithLifecycle()
@@ -58,7 +60,8 @@ class MainActivity : ComponentActivity() {
 
       // System bars follow the user's theme choice (never the system dark mode).
       SideEffect {
-        val lightStatusBarIcons = if (materialYouColors && themeMode != ThemeMode.Win98) !darkTheme else false
+        val lightStatusBarIcons =
+          themeStyle == com.local.filemanager.data.AppThemeStyle.Modern && materialYouColors && !darkTheme
         enableEdgeToEdge(
           statusBarStyle = if (lightStatusBarIcons) {
             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -75,6 +78,8 @@ class MainActivity : ComponentActivity() {
 
       FileManagerTheme(
         darkTheme = darkTheme,
+        themeStyle = themeStyle,
+        windows98Colors = windows98Colors,
         iconStyle = iconStyle,
         folderColorArgb = folderColorArgb,
         materialYouColors = materialYouColors,

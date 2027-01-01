@@ -92,10 +92,6 @@ internal fun AudioPlayerContent(
   onCycleRepeat: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Deck(state, onBack, onTogglePlay, onPrevious, onNext, onSeek, onToggleShuffle, onCycleRepeat)
-    return
-  }
   // Seek-bar scrubbing; non-null while the thumb is being dragged (0..1).
   var scrubFraction by remember { mutableStateOf<Float?>(null) }
 

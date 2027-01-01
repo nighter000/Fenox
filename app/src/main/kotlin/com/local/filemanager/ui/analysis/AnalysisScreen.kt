@@ -115,10 +115,6 @@ internal fun AnalysisContent(
   onClearCache: (CacheEntry) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Drive(state, snackbarHostState, onBack, onRefresh, onClearCache)
-    return
-  }
   var menuExpanded by remember { mutableStateOf(false) }
 
   Scaffold(
@@ -339,7 +335,7 @@ private fun CategoryGrid(items: List<AnalysisCategoryStat>) {
 }
 
 @Composable
-internal fun categoryLabel(category: AnalysisCategory): String = stringResource(
+private fun categoryLabel(category: AnalysisCategory): String = stringResource(
   when (category) {
     AnalysisCategory.Images -> R.string.media_title_images
     AnalysisCategory.Videos -> R.string.media_title_videos

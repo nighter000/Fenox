@@ -74,6 +74,16 @@
     <string name="bookmark_removed">Удалено из закладок</string>
     <string name="action_paste_here">Вставить сюда</string>
     <string name="action_clear_clipboard">Очистить буфер</string>
+    <string name="action_new">Создать</string>
+    <string name="action_new_folder">Папка</string>
+    <string name="action_new_file">Файл</string>
+    <string name="action_analyze">Анализ</string>
+    <string name="create_folder_title">Новая папка</string>
+    <string name="create_file_title">Новый файл</string>
+    <string name="create_label">Имя</string>
+    <string name="create_folder_done">Создана папка «%1$s»</string>
+    <string name="create_file_done">Создан файл «%1$s»</string>
+    <string name="create_error_failed">Не удалось создать элемент</string>
     <string name="clipboard_cleared">Буфер обмена очищен</string>
     <string name="clipboard_busy">Операция с файлами ещё выполняется</string>
     <plurals name="copied_to_clipboard">
@@ -308,4 +318,12 @@
     <string name="player_rotate">Повернуть экран</string>
     <string name="player_unknown_artist">Неизвестный исполнитель</string>
     <string name="player_unknown_title">Без названия</string>
+
+    <!-- Built-in image viewer -->
+    <string name="viewer_title">Изображение</string>
+    <string name="viewer_failed">Не удалось отобразить это изображение</string>
+    <string name="viewer_zoom">Увеличить</string>
+    <string name="viewer_fit">Вписать в экран</string>
+    <string name="viewer_hint">Смахните вниз, чтобы закрыть</string>
+    <string name="install_failed">Не удалось установить этот файл</string>
 </resources>

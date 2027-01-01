@@ -23,8 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
@@ -34,8 +32,6 @@ import com.local.filemanager.data.MediaKind
 import com.local.filemanager.data.MediaViewMode
 import com.local.filemanager.data.SettingsStore
 import com.local.filemanager.data.TransitionMode
-import com.local.filemanager.data.ThemeMode
-import com.local.filemanager.ui.win98.Windows
 import com.local.filemanager.playback.AudioPlayback
 import com.local.filemanager.playback.AudioTrack
 import com.local.filemanager.ui.analysis.AnalysisScreen
@@ -59,18 +55,11 @@ import com.local.filemanager.ui.player.VideoPlayerViewModel
 import com.local.filemanager.ui.settings.CustomizationScreen
 import com.local.filemanager.ui.settings.LanguageSettingsScreen
 import com.local.filemanager.ui.settings.SettingsScreen
+import com.local.filemanager.ui.viewer.PhotoViewerScreen
 
 @Composable
 fun MainNavigation(settingsStore: SettingsStore) {
   val backStack = rememberNavBackStack(Home)
-  val mode by settingsStore.themeMode.collectAsStateWithLifecycle()
-  if (mode == ThemeMode.Win98) {
-    Windows(settingsStore, backStack) { Screens(settingsStore, backStack) }
-  } else Screens(settingsStore, backStack)
-}
-
-@Composable
-private fun Screens(settingsStore: SettingsStore, backStack: NavBackStack<NavKey>) {
   val context = LocalContext.current
   val appContext = context.applicationContext
   val cloudStore = CloudStore.get(appContext)
@@ -80,7 +69,8 @@ private fun Screens(settingsStore: SettingsStore, backStack: NavBackStack<NavKey
   val transitionMode by settingsStore.transitionMode.collectAsStateWithLifecycle()
 
   // The mini player follows the user everywhere except the full players.
-  val showMiniPlayer = playback.hasTrack && currentKey != AudioPlayer && currentKey !is VideoPlayer
+  val showMiniPlayer =
+    playback.hasTrack && currentKey != AudioPlayer && currentKey !is VideoPlayer && currentKey !is PhotoViewer
 
   fun goBack() {
     if (backStack.size > 1) backStack.removeLastOrNull() else activity?.finish()
@@ -146,6 +136,7 @@ private fun Screens(settingsStore: SettingsStore, backStack: NavBackStack<NavKey
                 onOpenPath = { path, analyze -> backStack.add(Browser(path, analyze)) },
                 onPlayVideo = { uri, title -> backStack.add(VideoPlayer(uri, title)) },
                 onPlayAudio = { tracks, index -> playAudio(tracks, index) },
+                onOpenPhoto = { path, title -> backStack.add(PhotoViewer(path, title)) },
                 bookmarkedPaths = bookmarks,
                 onAddBookmark = { path -> settingsStore.addBookmark(path) },
                 onRemoveBookmark = { path -> settingsStore.removeBookmark(path) },
@@ -173,6 +164,7 @@ private fun Screens(settingsStore: SettingsStore, backStack: NavBackStack<NavKey
                 onNavigateHome = { goHome() },
                 onPlayVideo = { uri, title -> backStack.add(VideoPlayer(uri, title)) },
                 onPlayAudio = { tracks, index -> playAudio(tracks, index) },
+                onOpenPhoto = { path, title -> backStack.add(PhotoViewer(path, title)) },
                 gridColumns = gridColumns,
                 onGridColumnsChange = settingsStore::setMediaGridColumns,
                 viewMode = viewModes[kind] ?: defaultMode,
@@ -189,6 +181,7 @@ private fun Screens(settingsStore: SettingsStore, backStack: NavBackStack<NavKey
                 onNavigateHome = { goHome() },
                 onPlayVideo = { uri, title -> backStack.add(VideoPlayer(uri, title)) },
                 onPlayAudio = { tracks, index -> playAudio(tracks, index) },
+                onOpenPhoto = { path, title -> backStack.add(PhotoViewer(path, title)) },
               )
             }
             entry<RecycleBin> {
@@ -226,15 +219,24 @@ private fun Screens(settingsStore: SettingsStore, backStack: NavBackStack<NavKey
               )
             }
             entry<CustomizationSettings> {
+              val themeMode by settingsStore.themeMode.collectAsStateWithLifecycle()
+              val themeStyle by settingsStore.themeStyle.collectAsStateWithLifecycle()
+              val windows98Colors by settingsStore.windows98Colors.collectAsStateWithLifecycle()
               val iconStyle by settingsStore.iconStyle.collectAsStateWithLifecycle()
               val settingsTransition by settingsStore.transitionMode.collectAsStateWithLifecycle()
               val folderColorArgb by settingsStore.folderColorArgb.collectAsStateWithLifecycle()
               val materialYouColors by settingsStore.materialYouColors.collectAsStateWithLifecycle()
               CustomizationScreen(
+                themeStyle = themeStyle,
+                windows98Colors = windows98Colors,
+                darkTheme = themeMode == com.local.filemanager.data.ThemeMode.Dark,
                 iconStyle = iconStyle,
                 transitionMode = settingsTransition,
                 folderColorArgb = folderColorArgb,
                 materialYouColors = materialYouColors,
+                onSelectThemeStyle = settingsStore::setThemeStyle,
+                onSetWindows98Color = settingsStore::setWindows98Color,
+                onResetWindows98Colors = settingsStore::resetWindows98Colors,
                 onSelectIconStyle = settingsStore::setIconStyle,
                 onSelectTransition = settingsStore::setTransitionMode,
                 onSelectFolderColor = settingsStore::setFolderColorArgb,
@@ -262,6 +264,9 @@ private fun Screens(settingsStore: SettingsStore, backStack: NavBackStack<NavKey
             }
             entry<AudioPlayer> {
               AudioPlayerScreen(onBack = { goBack() })
+            }
+            entry<PhotoViewer> { key ->
+              PhotoViewerScreen(path = key.path, title = key.title, onBack = { goBack() })
             }
           },
       )

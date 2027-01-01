@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 
-enum class ThemeMode { Light, Dark, Win98 }
+enum class ThemeMode { Light, Dark }
 
 /** Screen transition style. [Instant] skips animations to save CPU on slower devices. */
 enum class TransitionMode { Fade, Instant }
@@ -38,16 +38,14 @@ class SettingsStore private constructor(context: Context) {
   private val prefs = context.applicationContext
     .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-  private val _sounds = MutableStateFlow(prefs.getBoolean("win98.sounds", true))
-  val sounds = _sounds.asStateFlow()
-
-  fun setSounds(enabled: Boolean) {
-    prefs.edit().putBoolean("win98.sounds", enabled).apply()
-    _sounds.value = enabled
-  }
-
   private val _themeMode = MutableStateFlow(readThemeMode())
   val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
+  private val _themeStyle = MutableStateFlow(readThemeStyle())
+  val themeStyle: StateFlow<AppThemeStyle> = _themeStyle.asStateFlow()
+
+  private val _windows98Colors = MutableStateFlow(readWindows98Colors())
+  val windows98Colors: StateFlow<Map<Windows98ColorPart, Int>> = _windows98Colors.asStateFlow()
 
   private val _transitionMode = MutableStateFlow(readTransitionMode())
   val transitionMode: StateFlow<TransitionMode> = _transitionMode.asStateFlow()
@@ -88,6 +86,35 @@ class SettingsStore private constructor(context: Context) {
     if (_themeMode.value == mode) return
     prefs.edit().putString(KEY_THEME, mode.name).apply()
     _themeMode.value = mode
+  }
+
+  fun setThemeStyle(style: AppThemeStyle) {
+    if (_themeStyle.value == style) return
+    prefs.edit().putString(KEY_THEME_STYLE, style.name).apply()
+    _themeStyle.value = style
+  }
+
+  fun setWindows98Color(part: Windows98ColorPart, argb: Int?) {
+    val normalized = argb?.or(0xFF000000.toInt())
+    val current = _windows98Colors.value
+    if (current[part] == normalized || (normalized == null && part !in current)) return
+    val updated = if (normalized == null) current - part else current + (part to normalized)
+    val editor = prefs.edit()
+    if (normalized == null) {
+      editor.remove(windows98ColorKey(part))
+    } else {
+      editor.putInt(windows98ColorKey(part), normalized)
+    }
+    editor.apply()
+    _windows98Colors.value = updated
+  }
+
+  fun resetWindows98Colors() {
+    if (_windows98Colors.value.isEmpty()) return
+    val editor = prefs.edit()
+    Windows98ColorPart.entries.forEach { editor.remove(windows98ColorKey(it)) }
+    editor.apply()
+    _windows98Colors.value = emptyMap()
   }
 
   fun setTransitionMode(mode: TransitionMode) {
@@ -171,6 +198,23 @@ class SettingsStore private constructor(context: Context) {
     return ThemeMode.entries.firstOrNull { it.name == stored } ?: ThemeMode.Light
   }
 
+  private fun readThemeStyle(): AppThemeStyle {
+    val stored = prefs.getString(KEY_THEME_STYLE, null)
+    return AppThemeStyle.entries.firstOrNull { it.name == stored } ?: AppThemeStyle.Modern
+  }
+
+  private fun readWindows98Colors(): Map<Windows98ColorPart, Int> =
+    Windows98ColorPart.entries.mapNotNull { part ->
+      if (prefs.contains(windows98ColorKey(part))) {
+        part to (prefs.getInt(windows98ColorKey(part), part.lightDefault) or 0xFF000000.toInt())
+      } else {
+        null
+      }
+    }.toMap()
+
+  private fun windows98ColorKey(part: Windows98ColorPart): String =
+    "$KEY_WINDOWS98_COLOR_PREFIX${part.preferenceKey}"
+
   private fun readTransitionMode(): TransitionMode {
     val stored = prefs.getString(KEY_TRANSITION, null)
     return TransitionMode.entries.firstOrNull { it.name == stored } ?: TransitionMode.Fade
@@ -231,6 +275,8 @@ class SettingsStore private constructor(context: Context) {
   companion object {
     private const val PREFS_NAME = "fm_settings"
     private const val KEY_THEME = "theme_mode"
+    private const val KEY_THEME_STYLE = "theme_style"
+    private const val KEY_WINDOWS98_COLOR_PREFIX = "windows98_color_"
     private const val KEY_TRANSITION = "transition_mode"
     private const val KEY_LANGUAGE = "app_language"
     private const val KEY_GRID_COLUMNS = "media_grid_columns"

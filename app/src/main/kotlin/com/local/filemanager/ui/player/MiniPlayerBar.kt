@@ -45,10 +45,6 @@ fun MiniPlayerBar(
   onNext: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Mini(state, onOpen, onTogglePlay, onNext, modifier)
-    return
-  }
   Surface(
     modifier = modifier.fillMaxWidth(),
     color = FmCardBg,

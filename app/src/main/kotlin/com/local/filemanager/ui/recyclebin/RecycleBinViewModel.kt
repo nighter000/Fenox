@@ -18,7 +18,12 @@ data class RecycleBinUiState(
   val items: List<TrashEntry> = emptyList(),
   val loading: Boolean = true,
   val busy: Boolean = false,
-)
+  /** Ids of the rows currently selected in multi-select mode. */
+  val selectedIds: Set<String> = emptySet(),
+) {
+  val selectedItems: List<TrashEntry>
+    get() = items.filter { it.id in selectedIds }
+}
 
 class RecycleBinViewModel(private val repository: FileRepository) : ViewModel() {
 
@@ -34,6 +39,67 @@ class RecycleBinViewModel(private val repository: FileRepository) : ViewModel() 
       _state.update { it.copy(loading = true) }
       val entries = withContext(Dispatchers.IO) { RecycleBin.list() }
       _state.value = RecycleBinUiState(items = entries, loading = false)
+    }
+  }
+
+  // ---- Selection ----
+
+  fun selectItem(id: String) {
+    val state = _state.value
+    if (state.busy) return
+    if (state.items.none { it.id == id }) return
+    _state.update { it.copy(selectedIds = it.selectedIds + id) }
+  }
+
+  fun toggleItem(id: String) {
+    val state = _state.value
+    if (state.busy) return
+    _state.update {
+      val next = it.selectedIds.toMutableSet()
+      if (!next.remove(id)) next.add(id)
+      it.copy(selectedIds = next)
+    }
+  }
+
+  fun clearSelection() {
+    _state.update { if (it.selectedIds.isEmpty()) it else it.copy(selectedIds = emptySet()) }
+  }
+
+  // ---- Actions on the selection ----
+
+  fun restoreSelected(onDone: (Int) -> Unit) {
+    val state = _state.value
+    if (state.busy) return
+    val ids = state.selectedItems.map { it.id }
+    if (ids.isEmpty()) return
+    _state.update { it.copy(busy = true) }
+    viewModelScope.launch {
+      val result = withContext(Dispatchers.IO + NonCancellable) {
+        val outcome = RecycleBin.restore(ids)
+        if (outcome.restoredPaths.isNotEmpty()) {
+          repository.notifyFilesChanged(outcome.restoredPaths)
+        }
+        outcome
+      }
+      val updated = withContext(Dispatchers.IO) { RecycleBin.list() }
+      _state.value = RecycleBinUiState(items = updated, loading = false, busy = false)
+      onDone(result.restoredCount)
+    }
+  }
+
+  fun deleteForeverSelected(onDone: (Int) -> Unit) {
+    val state = _state.value
+    if (state.busy) return
+    val ids = state.selectedItems.map { it.id }
+    if (ids.isEmpty()) return
+    _state.update { it.copy(busy = true) }
+    viewModelScope.launch {
+      val count = withContext(Dispatchers.IO + NonCancellable) {
+        RecycleBin.deleteForever(ids)
+      }
+      val updated = withContext(Dispatchers.IO) { RecycleBin.list() }
+      _state.value = RecycleBinUiState(items = updated, loading = false, busy = false)
+      onDone(count)
     }
   }
 

@@ -2,6 +2,7 @@ package com.local.filemanager.ui.theme
 
 import android.os.Build
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -11,12 +12,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalContext
+import com.local.filemanager.R
+import com.local.filemanager.data.AppThemeStyle
 import com.local.filemanager.data.IconStyle
+import com.local.filemanager.data.Windows98ColorPart
 
 val LocalIconStyle = staticCompositionLocalOf { IconStyle.Default }
 val LocalFolderColor = staticCompositionLocalOf<Color?> { null }
 val LocalMaterialYouColors = staticCompositionLocalOf { false }
+val LocalAppThemeStyle = staticCompositionLocalOf { AppThemeStyle.Modern }
+private val Windows98FontFamily = FontFamily(Font(R.font.press_start_2p))
 
 private val LightColorScheme = lightColorScheme(
   primary = primaryLight,
@@ -170,22 +178,29 @@ private fun ColorScheme.toFmPalette(isDark: Boolean): FmPalette = FmPalette(
 @Composable
 fun FileManagerTheme(
   darkTheme: Boolean = false,
+  themeStyle: AppThemeStyle = AppThemeStyle.Modern,
+  windows98Colors: Map<Windows98ColorPart, Int> = emptyMap(),
   iconStyle: IconStyle = IconStyle.Default,
   folderColorArgb: Int? = null,
   materialYouColors: Boolean = false,
   content: @Composable () -> Unit,
 ) {
   val context = LocalContext.current
-  val colorScheme = if (materialYouColors) {
+  val useMaterialYou = materialYouColors && themeStyle == AppThemeStyle.Modern
+  val colorScheme = if (useMaterialYou) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
       if (darkTheme) M3DarkColorScheme else M3LightColorScheme
     }
+  } else if (themeStyle == AppThemeStyle.Windows98) {
+    windows98ColorScheme(darkTheme, windows98Colors)
   } else {
     if (darkTheme) DarkColorScheme else LightColorScheme
   }
-  val palette = if (materialYouColors) {
+  val palette = if (themeStyle == AppThemeStyle.Windows98) {
+    windows98Palette(darkTheme, windows98Colors)
+  } else if (useMaterialYou) {
     colorScheme.toFmPalette(isDark = darkTheme)
   } else {
     if (darkTheme) DarkPalette else LightPalette
@@ -194,12 +209,118 @@ fun FileManagerTheme(
     LocalFmPalette provides palette,
     LocalIconStyle provides iconStyle,
     LocalFolderColor provides folderColorArgb?.let { Color(it) },
-    LocalMaterialYouColors provides materialYouColors,
+    LocalMaterialYouColors provides useMaterialYou,
+    LocalAppThemeStyle provides themeStyle,
   ) {
     MaterialTheme(
       colorScheme = colorScheme,
       typography = Typography,
-      content = content,
+    ) {
+      androidx.compose.runtime.CompositionLocalProvider(
+        LocalTextStyle provides LocalTextStyle.current.copy(
+          fontFamily = if (themeStyle == AppThemeStyle.Windows98) Windows98FontFamily
+          else LocalTextStyle.current.fontFamily,
+        ),
+        content = content,
+      )
+    }
+  }
+}
+
+private fun windows98Palette(
+  isDark: Boolean,
+  colors: Map<Windows98ColorPart, Int>,
+): FmPalette {
+  fun color(part: Windows98ColorPart): Color =
+    Color(colors[part] ?: part.defaultColor(isDark))
+
+  val desktop = color(Windows98ColorPart.Desktop)
+  val titleBar = color(Windows98ColorPart.TitleBar)
+  val titleText = color(Windows98ColorPart.TitleText)
+  val window = color(Windows98ColorPart.Window)
+  val panel = color(Windows98ColorPart.Panel)
+  val text = color(Windows98ColorPart.Text)
+  val secondaryText = color(Windows98ColorPart.SecondaryText)
+  val highlight = color(Windows98ColorPart.Highlight)
+  val highlightText = color(Windows98ColorPart.HighlightText)
+  val border = color(Windows98ColorPart.Border)
+  val divider = color(Windows98ColorPart.Divider)
+  val error = color(Windows98ColorPart.Error)
+
+  return (if (isDark) DarkPalette else LightPalette).copy(
+    appBar = titleBar,
+    appBarContent = titleText,
+    searchHint = secondaryText,
+    screenBg = desktop,
+    cardBg = window,
+    tileBorder = border,
+    textPrimary = text,
+    textSecondary = secondaryText,
+    divider = divider,
+    breadcrumbBg = panel,
+    chipBorder = border,
+    chipBg = window,
+    teal = highlight,
+    onTeal = highlightText,
+    barTrack = border,
+    mediaBar = titleBar,
+    mediaCrumb = panel,
+    mediaCrumbText = text,
+    mediaBg = desktop,
+    mediaTile = window,
+    mediaLabel = text,
+    mediaSubLabel = secondaryText,
+    mediaDivider = divider,
+    warnCardBg = panel,
+    warnCardBorder = border,
+    warnTitle = text,
+    warnBody = secondaryText,
+    accentRed = error,
+  )
+}
+
+private fun windows98ColorScheme(
+  isDark: Boolean,
+  colors: Map<Windows98ColorPart, Int>,
+): ColorScheme {
+  fun color(part: Windows98ColorPart): Color =
+    Color(colors[part] ?: part.defaultColor(isDark))
+
+  val highlight = color(Windows98ColorPart.Highlight)
+  val highlightText = color(Windows98ColorPart.HighlightText)
+  val desktop = color(Windows98ColorPart.Desktop)
+  val window = color(Windows98ColorPart.Window)
+  val text = color(Windows98ColorPart.Text)
+  val panel = color(Windows98ColorPart.Panel)
+  val secondaryText = color(Windows98ColorPart.SecondaryText)
+  val border = color(Windows98ColorPart.Border)
+  val error = color(Windows98ColorPart.Error)
+  val base = if (isDark) {
+    darkColorScheme(
+      primary = highlight,
+      onPrimary = highlightText,
+      background = desktop,
+      onBackground = text,
+      surface = window,
+      onSurface = text,
+      surfaceVariant = panel,
+      onSurfaceVariant = secondaryText,
+      outline = border,
+      error = error,
+    )
+  } else {
+    lightColorScheme(
+      primary = highlight,
+      onPrimary = highlightText,
+      background = desktop,
+      onBackground = text,
+      surface = window,
+      onSurface = text,
+      surfaceVariant = panel,
+      onSurfaceVariant = secondaryText,
+      outline = border,
+      error = error,
     )
   }
+  return base
 }

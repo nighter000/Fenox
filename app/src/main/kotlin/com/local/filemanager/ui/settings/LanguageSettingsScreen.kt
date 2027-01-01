@@ -66,10 +66,6 @@ internal fun LanguageSettingsContent(
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Languages(appLanguage, onSelectLanguage, onBack)
-    return
-  }
   Scaffold(
     modifier = modifier,
     containerColor = FmScreenBg,

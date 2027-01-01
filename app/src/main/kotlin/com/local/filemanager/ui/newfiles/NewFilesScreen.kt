@@ -3,10 +3,13 @@ package com.local.filemanager.ui.newfiles
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -44,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -59,15 +64,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.local.filemanager.R
+import com.local.filemanager.data.DeleteIssue
+import com.local.filemanager.data.DeleteResult
 import com.local.filemanager.data.FileSharing
 import com.local.filemanager.data.RecentFileEntry
 import com.local.filemanager.data.ThumbnailLoader
 import com.local.filemanager.data.formatSize
 import com.local.filemanager.playback.AudioTrack
 import com.local.filemanager.playback.audioTitleFromFileName
+import com.local.filemanager.ui.common.DeleteDialog
+import com.local.filemanager.ui.common.PropertiesDialog
+import com.local.filemanager.ui.common.RenameDialog
+import com.local.filemanager.ui.common.SelectionActionBar
 import com.local.filemanager.ui.icons.BackArrowGlyph
 import com.local.filemanager.ui.icons.ChevronRightGlyph
 import com.local.filemanager.ui.icons.ClockCrumbIcon
+import com.local.filemanager.ui.icons.CloseGlyph
 import com.local.filemanager.ui.icons.FileKind
 import com.local.filemanager.ui.icons.FileRowIcon
 import com.local.filemanager.ui.icons.HomeBreadcrumbIcon
@@ -99,6 +111,7 @@ fun NewFilesScreen(
   onNavigateHome: () -> Unit,
   onPlayVideo: (String, String?) -> Unit,
   onPlayAudio: (List<AudioTrack>, Int) -> Unit,
+  onOpenPhoto: (String, String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
@@ -107,6 +120,48 @@ fun NewFilesScreen(
   val scope = rememberCoroutineScope()
 
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+
+  LaunchedEffect(viewModel) {
+    viewModel.events.collect { event ->
+      snackbarHostState.currentSnackbarData?.dismiss()
+      snackbarHostState.showSnackbar(
+        message = newFilesEventMessage(context, event),
+        duration = SnackbarDuration.Short,
+      )
+    }
+  }
+
+  fun showMessage(text: String) {
+    scope.launch {
+      snackbarHostState.currentSnackbarData?.dismiss()
+      snackbarHostState.showSnackbar(message = text, duration = SnackbarDuration.Short)
+    }
+  }
+
+  fun shareSelected() {
+    val files = state.selectedItems.mapNotNull { it.path }.map(::File).filter { it.isFile }
+    if (files.isEmpty()) {
+      showMessage(context.getString(R.string.share_no_files))
+      return
+    }
+    val intent = FileSharing.buildShareIntent(context, files)
+    if (intent != null && runCatching { context.startActivity(intent) }.isSuccess) {
+      viewModel.clearSelection()
+    } else {
+      showMessage(context.getString(R.string.share_failed))
+    }
+  }
+
+  fun openSelectedWith() {
+    val item = state.selectedItems.singleOrNull() ?: return
+    val path = item.path ?: return
+    val intent = FileSharing.buildOpenIntent(context, File(path))
+    if (intent != null && runCatching { context.startActivity(intent) }.isSuccess) {
+      viewModel.clearSelection()
+    } else {
+      showMessage(context.getString(R.string.open_with_failed))
+    }
+  }
 
   fun openEntry(entry: RecentFileEntry) {
     val kind = fileKindFor(entry.name)
@@ -125,6 +180,32 @@ fun NewFilesScreen(
         val index = queue.indexOfFirst { it.uri == playbackUri }
         if (index >= 0) onPlayAudio(queue, index)
       }
+      FileKind.Image -> {
+        val file = entry.path?.let(::File)
+        if (file != null && file.exists() && file.isFile) {
+          onOpenPhoto(entry.path, entry.name)
+        } else {
+          val opened = openWithSystem(context, entry)
+          if (!opened) {
+            scope.launch {
+              snackbarHostState.showSnackbar(context.getString(R.string.open_with_failed))
+            }
+          }
+        }
+      }
+      FileKind.Apk -> {
+        val file = entry.path?.let(::File)
+        val opened = if (file != null && file.exists() && file.isFile) {
+          FileSharing.install(context, file)
+        } else {
+          false
+        }
+        if (!opened) {
+          scope.launch {
+            snackbarHostState.showSnackbar(context.getString(R.string.install_failed))
+          }
+        }
+      }
       else -> {
         val opened = openWithSystem(context, entry)
         if (!opened) {
@@ -139,7 +220,9 @@ fun NewFilesScreen(
   NewFilesContent(
     state = state,
     snackbarHostState = snackbarHostState,
-    onBack = onBack,
+    onBack = {
+      if (state.selectedIds.isNotEmpty()) viewModel.clearSelection() else onBack()
+    },
     onNavigateHome = onNavigateHome,
     onRefresh = { viewModel.refresh() },
     onClear = {
@@ -150,9 +233,61 @@ fun NewFilesScreen(
         }
       }
     },
-    onOpenEntry = ::openEntry,
+    onOpenEntry = { entry ->
+      if (state.selectedIds.isNotEmpty()) viewModel.toggleItem(entry.id) else openEntry(entry)
+    },
+    onSelectEntry = { viewModel.selectItem(it) },
+    onToggleEntry = { viewModel.toggleItem(it) },
+    onClearSelection = { viewModel.clearSelection() },
+    onCopySelected = { viewModel.copySelected() },
+    onCutSelected = { viewModel.cutSelected() },
+    onClearClipboard = { viewModel.clearClipboard() },
+    onStartRename = { viewModel.startRename(it) },
+    onRenameInputChange = { viewModel.setRenameInput(it) },
+    onConfirmRename = { viewModel.confirmRename() },
+    onDismissRename = { viewModel.dismissRenameDialog() },
+    onStartDelete = { viewModel.startDelete() },
+    onConfirmDelete = { viewModel.confirmDelete(it) },
+    onDismissDelete = { viewModel.dismissDeleteDialog() },
+    onShareSelected = { shareSelected() },
+    onOpenSelectedWith = { openSelectedWith() },
+    onShowProperties = { viewModel.showProperties() },
+    onDismissProperties = { viewModel.dismissPropertiesDialog() },
     modifier = modifier,
   )
+}
+
+private fun newFilesEventMessage(context: Context, event: NewFilesEvent): String = when (event) {
+  is NewFilesEvent.ClipboardChanged -> context.resources.getQuantityString(
+    if (event.cut) R.plurals.cut_to_clipboard else R.plurals.copied_to_clipboard,
+    event.count,
+    event.count,
+  )
+  NewFilesEvent.ClipboardCleared -> context.getString(R.string.clipboard_cleared)
+  NewFilesEvent.Busy -> context.getString(R.string.clipboard_busy)
+  is NewFilesEvent.Renamed -> context.getString(R.string.renamed_to, event.newName)
+  is NewFilesEvent.Deleted -> newFilesDeleteMessage(context, event.result)
+}
+
+private fun newFilesDeleteMessage(context: Context, result: DeleteResult): String {
+  if (result.failedCount > 0 && result.deletedCount == 0) {
+    return when (result.failed.first().issue) {
+      DeleteIssue.PermissionDenied -> context.getString(R.string.delete_error_permission)
+      DeleteIssue.Failed -> context.getString(R.string.delete_error_failed)
+    }
+  }
+  val parts = ArrayList<String>()
+  if (result.deletedCount > 0) {
+    parts += context.resources.getQuantityString(
+      R.plurals.trashed_items,
+      result.deletedCount,
+      result.deletedCount,
+    )
+  }
+  if (result.failedCount > 0) {
+    parts += context.getString(R.string.delete_partial_failed, result.failedCount)
+  }
+  return if (parts.isEmpty()) context.getString(R.string.delete_error_failed) else parts.joinToString(", ")
 }
 
 private fun openWithSystem(context: Context, entry: RecentFileEntry): Boolean {
@@ -186,13 +321,30 @@ internal fun NewFilesContent(
   onRefresh: () -> Unit,
   onClear: () -> Unit,
   onOpenEntry: (RecentFileEntry) -> Unit,
+  onSelectEntry: (Long) -> Unit = {},
+  onToggleEntry: (Long) -> Unit = {},
+  onClearSelection: () -> Unit = {},
+  onCopySelected: () -> Unit = {},
+  onCutSelected: () -> Unit = {},
+  onClearClipboard: () -> Unit = {},
+  onStartRename: (RecentFileEntry) -> Unit = {},
+  onRenameInputChange: (String) -> Unit = {},
+  onConfirmRename: () -> Unit = {},
+  onDismissRename: () -> Unit = {},
+  onStartDelete: () -> Unit = {},
+  onConfirmDelete: (Boolean) -> Unit = {},
+  onDismissDelete: () -> Unit = {},
+  onShareSelected: () -> Unit = {},
+  onOpenSelectedWith: () -> Unit = {},
+  onShowProperties: () -> Unit = {},
+  onDismissProperties: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Recent(state, snackbarHostState, onBack, onRefresh, onClear, onOpenEntry)
-    return
-  }
   var menuExpanded by remember { mutableStateOf(false) }
+  val selectionMode = state.selectedIds.isNotEmpty()
+  val selectedItems = state.selectedItems
+
+  BackHandler(enabled = selectionMode) { onClearSelection() }
   val locale = Locale.getDefault()
   val formatter = remember(locale) { SimpleDateFormat("MMM d, yyyy", locale) }
   val groups = remember(state.items, formatter) {
@@ -211,33 +363,49 @@ internal fun NewFilesContent(
     topBar = {
       TopAppBar(
         title = {
-          Text(
-            text = stringResource(R.string.new_files_title),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Medium,
-          )
+          if (selectionMode) {
+            Text(
+              text = stringResource(R.string.selected_count, state.selectedIds.size),
+              fontSize = 20.sp,
+              fontWeight = FontWeight.Medium,
+            )
+          } else {
+            Text(
+              text = stringResource(R.string.new_files_title),
+              fontSize = 20.sp,
+              fontWeight = FontWeight.Medium,
+            )
+          }
         },
         navigationIcon = {
-          IconButton(onClick = onBack) { BackArrowGlyph() }
+          if (selectionMode) {
+            IconButton(onClick = onClearSelection) {
+              CloseGlyph(tint = FmAppBarContent)
+            }
+          } else {
+            IconButton(onClick = onBack) { BackArrowGlyph() }
+          }
         },
         actions = {
-          IconButton(onClick = { menuExpanded = true }) { MoreGlyph() }
-          DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.refresh)) },
-              onClick = {
-                menuExpanded = false
-                onRefresh()
-              },
-            )
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.new_files_clear)) },
-              enabled = state.items.isNotEmpty(),
-              onClick = {
-                menuExpanded = false
-                onClear()
-              },
-            )
+          if (!selectionMode) {
+            IconButton(onClick = { menuExpanded = true }) { MoreGlyph() }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+              DropdownMenuItem(
+                text = { Text(stringResource(R.string.refresh)) },
+                onClick = {
+                  menuExpanded = false
+                  onRefresh()
+                },
+              )
+              DropdownMenuItem(
+                text = { Text(stringResource(R.string.new_files_clear)) },
+                enabled = state.items.isNotEmpty(),
+                onClick = {
+                  menuExpanded = false
+                  onClear()
+                },
+              )
+            }
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -247,6 +415,25 @@ internal fun NewFilesContent(
           actionIconContentColor = FmAppBarContent,
         ),
       )
+    },
+    bottomBar = {
+      if (selectionMode) {
+        val single = selectedItems.singleOrNull()
+        SelectionActionBar(
+          selectedCount = selectedItems.size,
+          canRename = single != null && single.path != null,
+          canOpenWith = single != null && single.path != null,
+          canShare = selectedItems.any { it.path != null },
+          enabled = !state.busy,
+          onCopy = onCopySelected,
+          onCut = onCutSelected,
+          onRename = { single?.let(onStartRename) },
+          onDelete = onStartDelete,
+          onQuickShare = onShareSelected,
+          onOpenWith = onOpenSelectedWith,
+          onProperties = onShowProperties,
+        )
+      }
     },
   ) { innerPadding ->
     Column(
@@ -308,7 +495,9 @@ internal fun NewFilesContent(
                 RecentFileRow(
                   entry = entry,
                   dateLabel = group.label,
+                  selected = entry.id in state.selectedIds,
                   onClick = { onOpenEntry(entry) },
+                  onLongClick = { onSelectEntry(entry.id) },
                 )
                 HorizontalDivider(color = FmDivider)
               }
@@ -317,6 +506,35 @@ internal fun NewFilesContent(
         }
       }
     }
+  }
+
+  val renameDialog = state.renameDialog
+  if (renameDialog != null) {
+    RenameDialog(
+      dialog = renameDialog,
+      busy = state.busy,
+      onNameChange = onRenameInputChange,
+      onConfirm = onConfirmRename,
+      onDismiss = onDismissRename,
+    )
+  }
+
+  val deleteDialog = state.deleteDialog
+  if (deleteDialog != null) {
+    DeleteDialog(
+      dialog = deleteDialog,
+      busy = state.busy,
+      onConfirm = onConfirmDelete,
+      onDismiss = onDismissDelete,
+    )
+  }
+
+  val propertiesDialog = state.propertiesDialog
+  if (propertiesDialog != null) {
+    PropertiesDialog(
+      dialog = propertiesDialog,
+      onDismiss = onDismissProperties,
+    )
   }
 }
 
@@ -362,17 +580,21 @@ private fun NewFilesBreadcrumbBar(
   }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RecentFileRow(
   entry: RecentFileEntry,
   dateLabel: String,
   onClick: () -> Unit,
+  onLongClick: (() -> Unit)? = null,
+  selected: Boolean = false,
 ) {
   val kind = remember(entry.name) { fileKindFor(entry.name) }
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .clickable(onClick = onClick)
+      .background(if (selected) FmTeal.copy(alpha = 0.12f) else Color.Transparent)
+      .combinedClickable(onClick = onClick, onLongClick = onLongClick)
       .padding(horizontal = 12.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {

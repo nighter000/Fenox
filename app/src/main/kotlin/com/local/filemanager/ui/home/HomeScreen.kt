@@ -128,7 +128,7 @@ enum class HomeCategory {
 }
 
 @StringRes
-internal fun labelRes(category: HomeCategory): Int = when (category) {
+private fun labelRes(category: HomeCategory): Int = when (category) {
   HomeCategory.InternalStorage -> R.string.cat_internal_storage
   HomeCategory.Downloads -> R.string.cat_downloads
   HomeCategory.StorageAnalysis -> R.string.cat_storage_analysis
@@ -245,11 +245,6 @@ internal fun HomeContent(
   onRemoveBookmark: (String) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Desktop(stats, hasAccess, snackbarHostState, onTileClick, onGrantAccess,
-      onRefresh, onOpenSettings, bookmarks, onOpenBookmark, onRemoveBookmark)
-    return
-  }
   var menuExpanded by remember { mutableStateOf(false) }
 
   Scaffold(

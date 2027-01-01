@@ -1,6 +1,7 @@
 package com.local.filemanager.ui.settings
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.filemanager.R
 import com.local.filemanager.data.IconStyle
+import com.local.filemanager.data.AppThemeStyle
 import com.local.filemanager.data.TransitionMode
+import com.local.filemanager.data.Windows98ColorPart
 import com.local.filemanager.ui.icons.BackArrowGlyph
 import com.local.filemanager.ui.icons.FolderBadge
 import com.local.filemanager.ui.icons.FolderRowIcon
@@ -88,10 +93,16 @@ private val folderColorPresets = listOf(
 
 @Composable
 fun CustomizationScreen(
+  themeStyle: AppThemeStyle,
+  windows98Colors: Map<Windows98ColorPart, Int>,
+  darkTheme: Boolean,
   iconStyle: IconStyle,
   transitionMode: TransitionMode,
   folderColorArgb: Int?,
   materialYouColors: Boolean,
+  onSelectThemeStyle: (AppThemeStyle) -> Unit,
+  onSetWindows98Color: (Windows98ColorPart, Int?) -> Unit,
+  onResetWindows98Colors: () -> Unit,
   onSelectIconStyle: (IconStyle) -> Unit,
   onSelectTransition: (TransitionMode) -> Unit,
   onSelectFolderColor: (Int?) -> Unit,
@@ -100,10 +111,16 @@ fun CustomizationScreen(
   modifier: Modifier = Modifier,
 ) {
   CustomizationContent(
+    themeStyle = themeStyle,
+    windows98Colors = windows98Colors,
+    darkTheme = darkTheme,
     iconStyle = iconStyle,
     transitionMode = transitionMode,
     folderColorArgb = folderColorArgb,
     materialYouColors = materialYouColors,
+    onSelectThemeStyle = onSelectThemeStyle,
+    onSetWindows98Color = onSetWindows98Color,
+    onResetWindows98Colors = onResetWindows98Colors,
     onSelectIconStyle = onSelectIconStyle,
     onSelectTransition = onSelectTransition,
     onSelectFolderColor = onSelectFolderColor,
@@ -116,10 +133,16 @@ fun CustomizationScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CustomizationContent(
+  themeStyle: AppThemeStyle,
+  windows98Colors: Map<Windows98ColorPart, Int>,
+  darkTheme: Boolean,
   iconStyle: IconStyle,
   transitionMode: TransitionMode,
   folderColorArgb: Int?,
   materialYouColors: Boolean,
+  onSelectThemeStyle: (AppThemeStyle) -> Unit,
+  onSetWindows98Color: (Windows98ColorPart, Int?) -> Unit,
+  onResetWindows98Colors: () -> Unit,
   onSelectIconStyle: (IconStyle) -> Unit,
   onSelectTransition: (TransitionMode) -> Unit,
   onSelectFolderColor: (Int?) -> Unit,
@@ -127,11 +150,6 @@ internal fun CustomizationContent(
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Customize(iconStyle, transitionMode, folderColorArgb, materialYouColors,
-      onSelectIconStyle, onSelectTransition, onSelectFolderColor, onToggleMaterialYouColors, onBack)
-    return
-  }
   Scaffold(
     modifier = modifier,
     containerColor = FmScreenBg,
@@ -164,6 +182,15 @@ internal fun CustomizationContent(
         .padding(horizontal = 12.dp, vertical = 12.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+      Windows98ThemeControls(
+        themeStyle = themeStyle,
+        windows98Colors = windows98Colors,
+        darkTheme = darkTheme,
+        onSelectThemeStyle = onSelectThemeStyle,
+        onSetColor = onSetWindows98Color,
+        onResetColors = onResetWindows98Colors,
+      )
+
       SectionLabel(stringResource(R.string.settings_color_palette))
       Surface(
         shape = RoundedCornerShape(3.dp),
@@ -173,7 +200,9 @@ internal fun CustomizationContent(
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .clickable { onToggleMaterialYouColors(!materialYouColors) }
+            .clickable(enabled = themeStyle == AppThemeStyle.Modern) {
+              onToggleMaterialYouColors(!materialYouColors)
+            }
             .padding(horizontal = 14.dp, vertical = 12.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -196,6 +225,7 @@ internal fun CustomizationContent(
           Switch(
             checked = materialYouColors,
             onCheckedChange = onToggleMaterialYouColors,
+            enabled = themeStyle == AppThemeStyle.Modern,
             colors = SwitchDefaults.colors(
               checkedTrackColor = FmTeal,
               checkedThumbColor = Color.White,
@@ -204,7 +234,13 @@ internal fun CustomizationContent(
         }
       }
       Text(
-        text = stringResource(R.string.settings_material_you_theme_note),
+        text = stringResource(
+          if (themeStyle == AppThemeStyle.Windows98) {
+            R.string.settings_material_you_theme_paused
+          } else {
+            R.string.settings_material_you_theme_note
+          },
+        ),
         fontSize = 12.sp,
         lineHeight = 16.sp,
         color = FmTextSecondary,
@@ -291,7 +327,236 @@ internal fun CustomizationContent(
 }
 
 @Composable
-internal fun FolderColorCard(
+private fun Windows98ThemeControls(
+  themeStyle: AppThemeStyle,
+  windows98Colors: Map<Windows98ColorPart, Int>,
+  darkTheme: Boolean,
+  onSelectThemeStyle: (AppThemeStyle) -> Unit,
+  onSetColor: (Windows98ColorPart, Int?) -> Unit,
+  onResetColors: () -> Unit,
+) {
+  SectionLabel(stringResource(R.string.settings_classic_themes))
+  Surface(
+    shape = RoundedCornerShape(3.dp),
+    color = FmCardBg,
+    border = BorderStroke(1.dp, FmTileBorder),
+  ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+      ThemeStyleRow(
+        title = stringResource(R.string.settings_theme_modern),
+        subtitle = stringResource(R.string.settings_theme_modern_desc),
+        selected = themeStyle == AppThemeStyle.Modern,
+        onClick = { onSelectThemeStyle(AppThemeStyle.Modern) },
+      )
+      HorizontalDivider(color = FmDivider, modifier = Modifier.padding(start = 16.dp))
+      ThemeStyleRow(
+        title = stringResource(R.string.settings_theme_windows98),
+        subtitle = stringResource(R.string.settings_theme_windows98_desc),
+        selected = themeStyle == AppThemeStyle.Windows98,
+        onClick = { onSelectThemeStyle(AppThemeStyle.Windows98) },
+      )
+      if (themeStyle == AppThemeStyle.Windows98) {
+        HorizontalDivider(color = FmDivider)
+        Column(
+          modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = stringResource(R.string.settings_windows98_colors),
+                color = FmTextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+              )
+              Text(
+                text = stringResource(R.string.settings_windows98_colors_desc),
+                color = FmTextSecondary,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+              )
+            }
+            PixelArtPreview(windows98Colors, darkTheme)
+          }
+          Windows98ColorPart.entries.forEach { part ->
+            Windows98ColorRow(
+              part = part,
+              colorArgb = windows98Colors[part] ?: part.defaultColor(darkTheme),
+              onChange = { onSetColor(part, it) },
+            )
+          }
+          TextButton(
+            onClick = onResetColors,
+            enabled = windows98Colors.isNotEmpty(),
+          ) {
+            Text(
+              text = stringResource(R.string.settings_windows98_reset),
+              color = if (windows98Colors.isNotEmpty()) FmTeal else FmTextSecondary.copy(alpha = 0.45f),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ThemeStyleRow(
+  title: String,
+  subtitle: String,
+  selected: Boolean,
+  onClick: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .padding(horizontal = 14.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = title,
+        color = FmTextPrimary,
+        fontSize = 15.sp,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+      )
+      Text(
+        text = subtitle,
+        color = FmTextSecondary,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+      )
+    }
+    Spacer(Modifier.width(10.dp))
+    Box(
+      modifier = Modifier
+        .size(18.dp)
+        .border(
+          width = if (selected) 2.dp else 1.dp,
+          color = if (selected) FmTeal else FmChipBorder,
+          shape = CircleShape,
+        )
+        .padding(3.dp)
+        .background(if (selected) FmTeal else Color.Transparent, CircleShape),
+    )
+  }
+}
+
+@Composable
+private fun Windows98ColorRow(
+  part: Windows98ColorPart,
+  colorArgb: Int,
+  onChange: (Int) -> Unit,
+) {
+  val color = Color(colorArgb)
+  val hex = remember(colorArgb) {
+    String.format(Locale.US, "#%06X", colorArgb and 0xFFFFFF)
+  }
+  var hexInput by remember(hex) { mutableStateOf(hex) }
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(
+      modifier = Modifier
+        .size(24.dp)
+        .background(color, RoundedCornerShape(2.dp))
+        .border(1.dp, FmChipBorder, RoundedCornerShape(2.dp)),
+    )
+    Spacer(Modifier.width(10.dp))
+    Text(
+      text = stringResource(part.labelResource()),
+      color = FmTextPrimary,
+      fontSize = 12.sp,
+      modifier = Modifier.weight(1f),
+    )
+    OutlinedTextField(
+      value = hexInput,
+      onValueChange = { raw ->
+        val filtered = raw.uppercase(Locale.US)
+          .filter { it == '#' || it in '0'..'9' || it in 'A'..'F' }
+          .take(7)
+        hexInput = filtered
+        parseHexColor(filtered)?.let(onChange)
+      },
+      singleLine = true,
+      modifier = Modifier.width(112.dp),
+      colors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = FmTeal,
+        unfocusedBorderColor = FmChipBorder,
+        focusedTextColor = FmTextPrimary,
+        unfocusedTextColor = FmTextPrimary,
+        cursorColor = FmTeal,
+      ),
+    )
+  }
+}
+
+private fun Windows98ColorPart.labelResource(): Int = when (this) {
+  Windows98ColorPart.Desktop -> R.string.settings_windows98_desktop
+  Windows98ColorPart.TitleBar -> R.string.settings_windows98_title_bar
+  Windows98ColorPart.TitleText -> R.string.settings_windows98_title_text
+  Windows98ColorPart.Window -> R.string.settings_windows98_window
+  Windows98ColorPart.Panel -> R.string.settings_windows98_panel
+  Windows98ColorPart.Text -> R.string.settings_windows98_text
+  Windows98ColorPart.SecondaryText -> R.string.settings_windows98_secondary_text
+  Windows98ColorPart.Highlight -> R.string.settings_windows98_highlight
+  Windows98ColorPart.HighlightText -> R.string.settings_windows98_highlight_text
+  Windows98ColorPart.Border -> R.string.settings_windows98_border
+  Windows98ColorPart.Divider -> R.string.settings_windows98_divider
+  Windows98ColorPart.Error -> R.string.settings_windows98_error
+}
+
+@Composable
+private fun PixelArtPreview(
+  colors: Map<Windows98ColorPart, Int>,
+  darkTheme: Boolean,
+) {
+  val rows = listOf(
+    "................",
+    "..WWWWWWWWWWWW..",
+    "..WTTTTTTTTTTW..",
+    "..WTTTTTTTTTTW..",
+    "..WPPPPPPPPPPW..",
+    "..WPPXXPPPPPPW..",
+    "..WPPPPPPXXPPW..",
+    "..WWWWWWWWWWWW..",
+    ".....W..W.......",
+    "....WW..WW......",
+  )
+  val palette = mapOf(
+    'W' to Windows98ColorPart.Window,
+    'T' to Windows98ColorPart.TitleBar,
+    'P' to Windows98ColorPart.Panel,
+    'X' to Windows98ColorPart.Text,
+  )
+  val backgroundColor = Color(
+    colors[Windows98ColorPart.Desktop] ?: Windows98ColorPart.Desktop.defaultColor(darkTheme),
+  )
+  Canvas(modifier = Modifier.size(80.dp, 50.dp)) {
+    val cellWidth = size.width / 16f
+    val cellHeight = size.height / 10f
+    drawRect(backgroundColor)
+    rows.forEachIndexed { y, row ->
+      row.forEachIndexed { x, pixel ->
+        palette[pixel]?.let { part ->
+          drawRect(
+            color = Color(colors[part] ?: part.defaultColor(darkTheme)),
+            topLeft = Offset(x * cellWidth, y * cellHeight),
+            size = Size(cellWidth, cellHeight),
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun FolderColorCard(
   folderColorArgb: Int?,
   onSelectFolderColor: (Int?) -> Unit,
 ) {
@@ -489,10 +754,16 @@ private fun parseHexColor(text: String): Int? {
 fun CustomizationScreenDarkPreview() {
   FileManagerTheme(darkTheme = true, folderColorArgb = 0xFF2AB5A2.toInt()) {
     CustomizationContent(
+      themeStyle = AppThemeStyle.Windows98,
+      windows98Colors = emptyMap(),
+      darkTheme = true,
       iconStyle = IconStyle.MaterialYou,
       transitionMode = TransitionMode.Fade,
       folderColorArgb = 0xFF2AB5A2.toInt(),
       materialYouColors = true,
+      onSelectThemeStyle = {},
+      onSetWindows98Color = { _, _ -> },
+      onResetWindows98Colors = {},
       onSelectIconStyle = {},
       onSelectTransition = {},
       onSelectFolderColor = {},

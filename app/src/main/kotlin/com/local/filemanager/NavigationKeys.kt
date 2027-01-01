@@ -38,3 +38,6 @@ import kotlinx.serialization.Serializable
 
 /** Built-in audio player (plays in the background through PlaybackService). */
 @Serializable data object AudioPlayer : NavKey
+
+/** Built-in full-screen image viewer. [path] is an absolute file path; [title] is the display name. */
+@Serializable data class PhotoViewer(val path: String, val title: String? = null) : NavKey

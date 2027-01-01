@@ -262,10 +262,6 @@ private fun CloudContent(
   onRemoveClick: (CloudAccount) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  if (com.local.filemanager.ui.win98.LocalWindows.current != null) {
-    com.local.filemanager.ui.win98.Network(accounts, snackbarHostState, onBack, onAddClick, onOpenAccount, onRemoveClick)
-    return
-  }
   Scaffold(
     modifier = modifier,
     containerColor = FmScreenBg,
